@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW1 Part 1: Private key to public key on a toy elliptic curve</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--grid:#c3ced6}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--grid:#33444f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+p,li{max-width:70ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px}
+select,input,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+.big{font:700 1.5rem Charter,Georgia,serif;color:var(--hi)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto;max-height:340px}
+code,.mono{font-family:ui-monospace,Menlo,monospace;font-size:.88em}
+svg{max-width:100%;height:auto}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;border-bottom:1px solid var(--mute)}
+.bars div{flex:1;background:var(--acc);min-height:1px;position:relative}
+.bars div span{position:absolute;bottom:-1.4em;left:0;right:0;text-align:center;font-size:.62rem;color:var(--mute)}
+.bwrap{padding-bottom:1.6em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+.note{color:var(--mute);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>From a private key to a public key on a toy elliptic curve</h1>
+<p class="note">Statistics, Homework 1 (Part 1). </p>
+
+<h2>1. The idea</h2>
+<p>In Ethereum a private key is a big secret integer <b>k</b>. The public key is a point <b>Q = kG</b> on the elliptic curve secp256k1, where G is a fixed, published base point. Computing Q from k is fast. Recovering k from Q is the Elliptic Curve Discrete Logarithm Problem (ECDLP), believed to be hard on a large curve.</p>
+<p>Here the same equation is used over a tiny field: <b>y² = x³ + 7 (mod 17)</b>. Every number is between 0 and 16, so you can see every point and check every step by hand.</p>
+
+<h2>2. Point addition</h2>
+<p>Two curve points P and R are added with the chord-and-tangent rule, written in modular arithmetic. Division means multiplying by the modular inverse.</p>
+<div class="two">
+<div class="card"><b>P ≠ R</b><br><code>m = (y₂ − y₁)/(x₂ − x₁)<br>x₃ = m² − x₁ − x₂<br>y₃ = m(x₁ − x₃) − y₁</code></div>
+<div class="card"><b>Doubling (P = R)</b><br><code>m = 3x₁²/(2y₁)<br>x₃ = m² − 2x₁<br>y₃ = m(x₁ − x₃) − y₁</code></div>
+</div>
+<p>If P and R have the same x and opposite y (R = −P), the sum is the point at infinity <b>O</b>, which behaves like zero. Hand check for 2G: G = (1, 5), m = 3/10 ≡ 2 (since 10⁻¹ ≡ 12 and 3·12 = 36 ≡ 2), x₃ = 4 − 2 = 2, y₃ = 2(1 − 2) − 5 = −7 ≡ 10. So 2G = (2, 10). The table below must show the same.</p>
+
+<h2>3. Compute the toy public key</h2>
+<div class="card">
+<div class="row">
+<label>Base point G<select id="gsel"></select></label>
+<label>Private key k<input id="k" type="number" min="1" max="1000" value="6" style="width:90px"></label>
+<button id="go">Compute Q = kG</button>
+</div>
+<p>Toy public key: <span class="big" id="q">?</span></p>
+<p class="note" id="info"></p>
+</div>
+<div class="card">
+<b>Slow way:</b> G, 2G, 3G, …, kG, adding G each time.
+<div class="scroll"><table id="seqT"><thead><tr><th>j</th><th>Operation</th><th>m</th><th>jG</th></tr></thead><tbody></tbody></table></div>
+</div>
+<div class="card">
+<b>Fast way (double-and-add):</b> write k in binary, start at G, and for each next bit double the point, then add G if the bit is 1. About log₂k steps instead of k. <span class="mono" id="bin"></span>
+<div class="scroll"><table id="dnaT"><thead><tr><th>Step</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+</div>
+<div class="card">
+<b>Attack the toy key:</b> given only Q, try k = 1, 2, 3, … until kG = Q.
+<div class="row"><button id="atk" class="alt">Recover k from Q</button><span id="atkOut"></span></div>
+</div>
+
+<h2>4. Slowed-down picture</h2>
+<p>Each dot is a valid point of the curve on the 17 × 17 grid. The orange ring is the current multiple jG. Teal dots are multiples already visited. The dashed line joins the previous multiple to the new one.</p>
+<div class="card">
+<div class="row"><button id="play">Play</button><button id="step" class="alt">Step</button><button id="reset" class="alt">Reset</button><span id="frameLbl" class="mono"></span></div>
+<svg id="plot" viewBox="0 0 380 380" role="img" aria-label="Points of the toy curve and the multiples of G"></svg>
+</div>
+
+<h2>5. Statistical exploration</h2>
+<p>For the chosen G the program computes kG for k = 1 … K and treats the coordinates as data. The point at infinity is encoded as (0, 0), which is not on the curve. Coordinates are 5-bit numbers (0 to 16).</p>
+<div class="card">
+<div class="row"><label>Number of keys K<input id="K" type="number" min="10" max="5000" value="180" style="width:100px"></label><button id="runStats">Run analysis</button></div>
+<div id="statSummary"></div>
+<div class="two">
+<div><b>Frequency of x values</b><div class="bwrap"><div class="bars" id="hx"></div></div></div>
+<div><b>Frequency of y values</b><div class="bwrap"><div class="bars" id="hy"></div></div></div>
+</div>
+</div>
+<div class="card">
+<b>Different base points, same curve</b>
+<div class="row"><button id="allBtn" class="alt">Compare all base points</button></div>
+<div class="scroll"><table id="allT"></table></div>
+</div>
+
+<h2>6. Discussion: one-way function or hash function?</h2>
+<div class="scroll"><table>
+<thead><tr><th>Property</th><th>What the experiment shows for k ↦ kG</th><th>One-way function</th><th>Hash function</th></tr></thead>
+<tbody>
+<tr><td>Easy forward, hard backward</td><td>Double-and-add is fast. Inverting is the ECDLP, which is only hard on huge curves. The attack button above breaks the toy version instantly.</td><td>Defining property</td><td>Same idea, called preimage resistance</td></tr>
+<tr><td>Determinism</td><td>The same k always gives the same Q.</td><td>Required</td><td>Required</td></tr>
+<tr><td>Distribution of x, y</td><td>Not uniform on 0…16: only values where x³+7 is a square can be x, and each x comes with y and −y. Over a full cycle each point is hit equally often.</td><td>Not required</td><td>Design goal (outputs look uniform)</td></tr>
+<tr><td>Bit balance</td><td>Coordinates stay below 17, so the top bit of each 5-bit value is biased toward 0.</td><td>Not required</td><td>Design goal</td></tr>
+<tr><td>Input/output correlation</td><td>Linear correlation near 0, yet exact structure exists: (n−k)G = −kG, so x repeats and y mirrors, and (k+1)G = kG + G.</td><td>Structure is useful (signatures, key exchange)</td><td>Any detectable relation is a flaw</td></tr>
+<tr><td>Avalanche</td><td>Not built in. Flipping one bit of k changes the output bits about as much as comparing two random points of the toy group, which is a side effect of a small cyclic group, not a design goal.</td><td>Not required</td><td>Design goal: about half the output bits flip</td></tr>
+<tr><td>Collisions</td><td>None for k below the order of G. The map is injective and does not compress. Beyond the order the keys wrap around, as the frequency counts show.</td><td>Not applicable</td><td>Exist but must be infeasible to find</td></tr>
+</tbody></table></div>
+<p><b>Conclusion.</b> Bit balance, uniformity, absence of correlation and avalanche are statistical design requirements of hash functions. For scalar multiplication they are at most side effects. What matters for a public-key one-way function is a rigid algebraic structure, (a+b)G = aG + bG, that is easy to compute forwards and believed hard to invert. A hash with that algebraic property would be broken. Statistical tests can reject a function but never prove it hard to invert: this toy curve passes several of them and still falls to a brute-force search in a few steps. Real hardness comes from the size of the group, about 2²⁵⁶ for secp256k1, and from the ECDLP assumption.</p>
+<p class="note">Ethereum also hashes the public key with Keccak-256 to derive the address, so both tools are used, for different jobs.</p>
+</main>
+
+<script>
+const P=17,B=7;
+const mod=a=>((a%P)+P)%P;
+const inv=a=>{a=mod(a);for(let i=1;i<P;i++)if(a*i%P===1)return i;return null;};
+const pts=[];
+for(let x=0;x<P;x++)for(let y=0;y<P;y++)if(mod(y*y)===mod(x*x*x+B))pts.push([x,y]);
+const same=(a,b)=>(!a&&!b)||(a&&b&&a[0]===b[0]&&a[1]===b[1]);
+const fmt=p=>p?`(${p[0]}, ${p[1]})`:'O';
+function addI(p,q){
+  if(!p)return[q,null,'identity'];if(!q)return[p,null,'identity'];
+  if(p[0]===q[0]&&mod(p[1]+q[1])===0)return[null,null,'P + (−P)'];
+  let m,kind;
+  if(p[0]===q[0]&&p[1]===q[1]){m=mod(3*p[0]*p[0]*inv(2*p[1]));kind='double';}
+  else{m=mod((q[1]-p[1])*inv(q[0]-p[0]));kind='add';}
+  const x=mod(m*m-p[0]-q[0]),y=mod(m*(p[0]-x)-p[1]);
+  return[[x,y],m,kind];
+}
+const add=(p,q)=>addI(p,q)[0];
+function seq(G,k){const s=[{j:1,op:'G',m:'',r:G}];let R=G;
+  for(let j=2;j<=k;j++){const[r,m,kind]=addI(R,G);s.push({j,op:`${j-1}G + G (${kind})`,m:m===null?'':m,r});R=r;}
+  return s;}
+function dna(G,k){const b=k.toString(2);let R=G;const st=[{op:'start at G (leading bit 1)',r:G}];
+  for(let i=1;i<b.length;i++){R=add(R,R);st.push({op:`bit ${b[i]}: double`,r:R});
+    if(b[i]==='1'){R=add(R,G);st.push({op:'bit 1: add G',r:R});}}
+  return st;}
+const mulFast=(G,k)=>dna(G,k).pop().r;
+function orderOf(G){let R=G,n=1;while(R){R=add(R,G);n++;if(n>100)break;}return n;}
+
+const gsel=document.getElementById('gsel');
+pts.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=fmt(p);gsel.appendChild(o);});
+gsel.value=pts.findIndex(p=>p[0]===1&&p[1]===5);
+const $=id=>document.getElementById(id);
+let frames=[],frame=0,timer=null,curG=null;
+
+function compute(){
+  const G=pts[+gsel.value],k=Math.max(1,Math.min(1000,+$('k').value||1));
+  curG=G;
+  const s=seq(G,k),q=s[s.length-1].r;
+  $('q').textContent=fmt(q);
+  $('info').textContent=`G = ${fmt(G)}, k = ${k}. The curve has ${pts.length} points besides O. G cycles after ${orderOf(G)} additions (the order of G), so only ${orderOf(G)} different public keys exist for this G.`;
+  $('seqT').tBodies[0].innerHTML=s.map(r=>`<tr><td>${r.j}</td><td>${r.op}</td><td>${r.m}</td><td>${fmt(r.r)}</td></tr>`).join('');
+  $('bin').textContent=`k = ${k} = ${k.toString(2)} in binary`;
+  const d=dna(G,k);
+  $('dnaT').tBodies[0].innerHTML=d.map(r=>`<tr><td>${r.op}</td><td>${fmt(r.r)}</td></tr>`).join('');
+  frames=s;frame=0;stopPlay();draw();
+}
+function draw(){
+  const S=18,o=20,svg=$('plot');let h='';
+  for(let i=0;i<P;i++){
+    h+=`<text x="${o+i*S}" y="372" font-size="9" text-anchor="middle" fill="var(--mute)">${i}</text>`;
+    h+=`<text x="6" y="${360-o-i*S+3}" font-size="9" fill="var(--mute)">${i}</text>`;
+    for(let j=0;j<P;j++)h+=`<circle cx="${o+i*S}" cy="${350-o-j*S}" r="1" fill="var(--grid)"/>`;
+  }
+  const cx=p=>o+p[0]*S,cy=p=>350-o-p[1]*S;
+  pts.forEach(p=>h+=`<circle cx="${cx(p)}" cy="${cy(p)}" r="5" fill="none" stroke="var(--mute)" stroke-width="1"/>`);
+  const upto=frames.slice(0,frame+1);
+  upto.forEach((f,i)=>{
+    if(!f.r)return;
+    h+=`<circle cx="${cx(f.r)}" cy="${cy(f.r)}" r="5" fill="var(--acc)"/>`;
+    h+=`<text x="${cx(f.r)+6}" y="${cy(f.r)-6}" font-size="9" fill="var(--ink)">${f.j}G</text>`;
+  });
+  const cur=frames[frame],prev=frames[frame-1];
+  if(cur&&cur.r){
+    if(prev&&prev.r)h+=`<line x1="${cx(prev.r)}" y1="${cy(prev.r)}" x2="${cx(cur.r)}" y2="${cy(cur.r)}" stroke="var(--hi)" stroke-dasharray="4 3"/>`;
+    h+=`<circle cx="${cx(cur.r)}" cy="${cy(cur.r)}" r="9" fill="none" stroke="var(--hi)" stroke-width="2.5"/>`;
+  }
+  svg.innerHTML=h;
+  $('frameLbl').textContent=cur?`${cur.j}G = ${fmt(cur.r)}  (${frame+1}/${frames.length})`:'';
+}
+function stepOnce(){if(frame<frames.length-1){frame++;draw();}else stopPlay();}
+function stopPlay(){clearInterval(timer);timer=null;$('play').textContent='Play';}
+$('play').onclick=()=>{if(timer){stopPlay();return;}
+  if(frame>=frames.length-1)frame=0;
+  $('play').textContent='Pause';timer=setInterval(stepOnce,600);draw();};
+$('step').onclick=()=>{stopPlay();stepOnce();};
+$('reset').onclick=()=>{stopPlay();frame=0;draw();};
+$('go').onclick=()=>{compute();runStats();};
+$('atk').onclick=()=>{
+  const G=pts[+gsel.value],k=Math.max(1,Math.min(1000,+$('k').value||1)),Q=mulFast(G,k);
+  let R=G,t=1;while(!same(R,Q)&&t<200){R=add(R,G);t++;}
+  $('atkOut').textContent=`Found k = ${t} after ${t} tries (the true k reduced by the order of G).`;
+};
+
+/* statistics */
+const enc=p=>p?[p[0],p[1]]:[0,0];
+const pop=v=>{let c=0;while(v){c+=v&1;v>>=1;}return c;};
+const ham=(a,b)=>pop(a[0]^b[0])+pop(a[1]^b[1]);
+function pearson(a,b){const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;
+  let sab=0,sa=0,sb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2;}
+  return sa&&sb?sab/Math.sqrt(sa*sb):NaN;}
+function analyse(G,K){
+  const ks=[],X=[],Y=[],cx=Array(P).fill(0),cy=Array(P).fill(0),ones=Array(10).fill(0);
+  const tab={};
+  for(let k=1;k<=K;k++){const p=enc(mulFast(G,k));tab[k]=p;
+    if(p[0]||p[1]){ks.push(k);X.push(p[0]);Y.push(p[1]);}
+    cx[p[0]]++;cy[p[1]]++;
+    for(let b=0;b<5;b++){ones[b]+=(p[0]>>b)&1;ones[5+b]+=(p[1]>>b)&1;}
+  }
+  const nb=K.toString(2).length;let tot=0,cnt=0;
+  for(let k=1;k<=K;k++)for(let b=0;b<nb;b++){const k2=k^(1<<b);if(k2<1||k2>K)continue;tot+=ham(tab[k],tab[k2]);cnt++;}
+  let base=0;const NB=3000;
+  for(let i=0;i<NB;i++){const a=1+Math.floor(Math.random()*K),b=1+Math.floor(Math.random()*K);base+=ham(tab[a],tab[b]);}
+  const chi=c=>{const e=K/P;return c.reduce((s,v)=>s+(v-e)**2/e,0);};
+  return{cx,cy,ones:ones.map(v=>v/K),corrX:pearson(ks,X),corrY:pearson(ks,Y),aval:tot/cnt,base:base/NB,
+    chiX:chi(cx),chiY:chi(cy),order:orderOf(G),usedX:cx.filter(v=>v>0).length,usedY:cy.filter(v=>v>0).length};
+}
+function bars(id,c){const m=Math.max(...c);
+  $(id).innerHTML=c.map((v,i)=>`<div style="height:${100*v/m}%" title="value ${i}: ${v} times"><span>${i}</span></div>`).join('');}
+const f2=v=>Number.isFinite(v)?v.toFixed(3):'n/a';
+function runStats(){
+  const G=pts[+gsel.value],K=Math.max(10,Math.min(5000,+$('K').value||180)),r=analyse(G,K);
+  bars('hx',r.cx);bars('hy',r.cy);
+  $('statSummary').innerHTML=`<ul>
+  <li>Order of G is ${r.order}, so with K = ${K} each point of the cycle appears about ${(K/r.order).toFixed(1)} times.</li>
+  <li>Distinct x values used: ${r.usedX} of 17. Distinct y values used: ${r.usedY} of 17. Chi-square against uniform on 0…16: x = ${r.chiX.toFixed(1)}, y = ${r.chiY.toFixed(1)} (16 degrees of freedom, a value above about 26 rejects uniformity at 5%).</li>
+  <li>Fraction of 1s in the 5 bits of x (bit 0 to bit 4): ${r.ones.slice(0,5).map(f2).join(', ')}. For y: ${r.ones.slice(5).map(f2).join(', ')}. A fair coin would give 0.500.</li>
+  <li>Pearson correlation of k with x: ${f2(r.corrX)}, with y: ${f2(r.corrY)}.</li>
+  <li>Avalanche: flipping one bit of k changes ${r.aval.toFixed(2)} of the 10 output bits on average. Two random multiples of G differ in ${r.base.toFixed(2)} bits on average. An ideal hash would flip 5.</li></ul>`;
+}
+$('runStats').onclick=runStats;
+$('allBtn').onclick=()=>{
+  const K=Math.max(10,Math.min(5000,+$('K').value||180));
+  let h='<thead><tr><th>G</th><th>Order</th><th>Distinct x</th><th>corr(k,x)</th><th>corr(k,y)</th><th>Avalanche</th><th>Random-pair baseline</th></tr></thead><tbody>';
+  pts.forEach(G=>{const r=analyse(G,K);
+    h+=`<tr><td>${fmt(G)}</td><td>${r.order}</td><td>${r.usedX}</td><td>${f2(r.corrX)}</td><td>${f2(r.corrY)}</td><td>${r.aval.toFixed(2)}</td><td>${r.base.toFixed(2)}</td></tr>`;});
+  $('allT').innerHTML=h+'</tbody>';
+};
+compute();runStats();
+</script>
+</body>
+</html>
