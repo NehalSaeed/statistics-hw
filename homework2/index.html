@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW2: Toy ECC encryption, Caesar cipher and their cryptanalysis</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.2em 0 .3em}
+p,li{max-width:74ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px;flex:1;min-width:130px}
+select,input,button,textarea{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;word-break:break-all}
+.big{font:700 1.1rem ui-monospace,Menlo,monospace;color:var(--hi);word-break:break-all}
+.bars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--mute)}
+.bars div{flex:1;background:var(--acc);min-height:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+.note{color:var(--mute);font-size:.9rem}
+.ok{color:var(--acc);font-weight:700}.bad{color:var(--hi);font-weight:700}
+.pbar{background:var(--line);border-radius:4px;height:10px;min-width:80px}.pbar i{display:block;height:10px;border-radius:4px;background:var(--acc)}
+ol.src li{margin:6px 0;font-size:.88rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Toy ECC encryption, the Caesar cipher, and attacks on both</h1>
+<p class="note">Statistics, Homework 2. </p>
+
+<h2>1. Message</h2>
+<div class="card">
+<label>Plaintext (used by both schemes)<input id="msg" value="ATTACK AT DAWN"></label>
+</div>
+
+<h2>2. Toy ECC scheme on secp256k1</h2>
+<p>This is the Part 1 idea on the real secp256k1 curve, with the private key restricted to a small range 1 … 2<sup>b</sup> so that attacks are feasible. A public key Q = kG is a one-way image of the private key, not an encryption function by itself, so the message is protected with an ECDH-style construction, that is, Diffie–Hellman key agreement [1] carried over to elliptic curves [2]:</p>
+<ol>
+<li><b>Key pair.</b> Receiver picks a private key k in 1 … 2<sup>b</sup> and publishes Q = kG.</li>
+<li><b>Encrypt.</b> Sender picks a fresh random r (256 bits), computes R = rG and the shared point S = rQ, derives a keystream from Keccak-256(S.x ‖ counter), and XORs it with the message. The ciphertext is (R, c).</li>
+<li><b>Decrypt.</b> Receiver computes S = kR. This equals rQ because r(kG) = k(rG), so the same keystream comes out and the XOR is undone.</li>
+</ol>
+<div class="scroll"><table>
+<thead><tr><th>Key</th><th>Who knows it</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td>Private key k</td><td>Receiver only</td><td>Decryption: S = kR</td></tr>
+<tr><td>Public key Q = kG</td><td>Everyone</td><td>Lets anyone encrypt for the receiver</td></tr>
+<tr><td>Ephemeral r, R = rG</td><td>r: sender only; R is sent</td><td>Makes each encryption different; r is discarded</td></tr>
+<tr><td>Shared point S</td><td>Sender and receiver</td><td>Source of the keystream</td></tr>
+</tbody></table></div>
+<div class="card">
+<div class="row"><label>Key range bits b (private key in 1 … 2^b)<input id="bits" type="number" min="8" max="32" value="18"></label><button id="gen">New key pair and encrypt</button><button id="tamper" class="alt">Tamper with ciphertext</button></div>
+<table><tbody>
+<tr><td>Private key k</td><td class="mono" id="eK"></td></tr>
+<tr><td>Public key Q (x, y)</td><td class="mono" id="eQ"></td></tr>
+<tr><td>R = rG (x, y)</td><td class="mono" id="eR"></td></tr>
+<tr><td>Ciphertext c (hex)</td><td class="mono" id="eC"></td></tr>
+<tr><td>Decrypted with k</td><td class="big" id="eD"></td></tr>
+<tr><td>Tampered ciphertext (first byte XOR 0x01) decrypts to</td><td class="mono" id="eT"></td></tr>
+</tbody></table>
+<p class="note">Running it again gives a different R and c for the same message, so the encryption is probabilistic. The tamper line shows that this construction has no authentication: a changed ciphertext bit changes the same plaintext bit.</p>
+</div>
+
+<h2>3. Caesar cipher</h2>
+<p>Letters are shifted by a key s in 0 … 25: c = (m + s) mod 26 for encryption, m = (c − s) mod 26 for decryption. Case is kept and non-letters are left unchanged.</p>
+<div class="card">
+<div class="row"><label>Shift key s<input id="cs" type="number" min="0" max="25" value="3"></label><button id="cgo">Encrypt and decrypt</button></div>
+<table><tbody>
+<tr><td>Ciphertext</td><td class="big" id="cC"></td></tr>
+<tr><td>Decrypted</td><td class="big" id="cD"></td></tr>
+</tbody></table>
+</div>
+
+<h2>4. Comparison of the two schemes</h2>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Caesar cipher</th><th>Toy ECC scheme</th></tr></thead>
+<tbody>
+<tr><td>Type</td><td>Symmetric: the same key s both ways</td><td>Public-key: Q encrypts, k decrypts</td></tr>
+<tr><td>Encryption</td><td>Add s to each letter mod 26</td><td>R = rG, S = rQ, XOR with a Keccak keystream</td></tr>
+<tr><td>Decryption</td><td>Subtract s</td><td>S = kR, same keystream, XOR</td></tr>
+<tr><td>Key space</td><td>26 keys (about 4.7 bits)</td><td>2<sup>b</sup> keys here; 2<sup>256</sup> for a proper secp256k1 key (about 2<sup>128</sup> security against the best known attacks [3])</td></tr>
+<tr><td>Deterministic?</td><td>Yes: same message and key give the same ciphertext</td><td>No: a fresh r changes every ciphertext</td></tr>
+<tr><td>Statistical footprint</td><td>Letter frequencies preserved, only rotated</td><td>Ciphertext bytes look uniform</td></tr>
+<tr><td>Main weakness</td><td>Tiny key space and preserved statistics</td><td>Small key range here; also no authentication and a hand-made keystream</td></tr>
+</tbody></table></div>
+<div class="card">
+<b>Measured statistical properties.</b> The built-in English sample is encrypted with both schemes. The index of coincidence (IC, the probability that two random symbols are equal) is multiplied by the alphabet size, so uniform data gives about 1.0 and English letters about 1.7. The chi-square test is against the uniform distribution.
+<div class="row"><button id="cmp">Run comparison</button></div>
+<div id="cmpOut"></div>
+</div>
+
+<h2>5. Statistical cryptanalysis of the Caesar cipher</h2>
+<p>Idea: in English some letters are far more common than others (E about 12.7%, T about 9.1%). Shannon’s analysis of secrecy systems explains why such redundancy is exploitable [4]. Decrypting with the wrong key leaves a flat-looking distribution, while the right key restores the language profile. The program tries all 26 keys and scores each decryption with three methods:</p>
+<ul>
+<li><b>Peak letter:</b> assume the most frequent ciphertext letter is E.</li>
+<li><b>Chi-square:</b> χ² = Σ (observed − expected)² / expected against the language letter frequencies; the smallest value wins.</li>
+<li><b>Bigram log-likelihood:</b> the sum of log P(next letter | letter) over the text, with a bigram table learned from a corpus; the largest value wins. This is a simple n-gram scorer, an idea used against general substitution ciphers as well [5].</li>
+</ul>
+<div class="card">
+<b>Language model.</b> Chi-square uses standard published English letter frequencies. The bigram scorer learns letter-pair probabilities from the first 60% of the built-in sample text, and the experiments use the remaining 40% as test text, so the test text is not in the training data. The sample is small, so the bigram model is weaker than one trained on a large corpus.
+<p class="note" id="modelInfo"></p>
+</div>
+<div class="card">
+<div class="row"><label>Ciphertext to attack<textarea id="atkIn" rows="3"></textarea></label></div>
+<div class="row"><label>Sample length (letters)<input id="fillN" type="number" min="5" max="600" value="200"></label><label>Key for sample<input id="fillK" type="number" min="1" max="25" value="7"></label><button id="fill" class="alt">Fill with encrypted sample text</button><button id="atk">Attack</button></div>
+<div id="atkOut"></div>
+</div>
+<div class="card">
+<b>Effectiveness against ciphertext length.</b> For each length, 300 random text windows are encrypted with random keys and attacked.
+<div class="row"><button id="exp">Run experiment</button></div>
+<div id="expOut"></div>
+</div>
+<p><b>Comparison of approaches.</b> Exhaustive search (the 26-row table above) always contains the right answer but needs something to recognise it, either a person or a score. Peak-letter analysis is the cheapest but relies on a single letter, so it fails whenever E is not the top letter in a short text. Chi-square uses the whole distribution and needs far fewer letters. The bigram score uses letter order as well, so it usually stays accurate for shorter texts than the single-letter methods. Limits shared by all three: the plaintext must be in the assumed language and long enough, and they say nothing about ciphers whose output statistics are flat.</p>
+
+<h2>6. Attacking the toy ECC scheme</h2>
+<p>The attacker knows G, the public key Q, the range 1 … 2<sup>b</sup>, and the ciphertext (R, c). Recovering k from Q is the discrete logarithm problem on the curve. With a small range it is solved by search, after which S = kR gives the keystream.</p>
+<ul>
+<li><b>Exhaustive search:</b> compute G, 2G, 3G, … by repeated addition until the point equals Q. At most 2<sup>b</sup> steps.</li>
+<li><b>Baby-step giant-step (BSGS)</b>, due to Shanks and discussed in [3]: write k = i·m + j with m = ⌈√range⌉. Store the baby steps jG in a table, then compute Q − i·(mG) for i = 0, 1, 2, … until one lands in the table. About 2·√range steps and √range memory.</li>
+</ul>
+<div class="card">
+<div class="row"><button id="bf">Exhaustive search</button><button id="bs">Baby-step giant-step</button></div>
+<p class="note">Limits for this page: exhaustive search up to b = 22, BSGS up to b = 28. Set b in section 2 and generate a new key pair first.</p>
+<div id="atkEccOut"></div>
+</div>
+<div class="card">
+<b>Estimated attack cost as the key space grows</b>, using the step times measured on this machine (before measuring, default guesses are used).
+<div class="scroll"><table id="scale"></table></div>
+</div>
+
+<h2>7. Discussion</h2>
+<h3>Statistical attack against Caesar versus the key-space attack against toy ECC</h3>
+<p>Both attacks recover the key by testing candidates, but they use different information. The Caesar attack uses a property of the plaintext: the ciphertext keeps the letter statistics of the language, so a statistical score separates the right key from the 25 wrong ones, and the success rate rises with text length (section 5). The ECC attack ignores the message. The ciphertext is the message XOR a hash-derived keystream and looks uniform (section 4), so frequency analysis finds nothing. The only information that identifies k is the public key Q: a candidate is confirmed exactly by checking kG = Q. The result is therefore all-or-nothing and independent of message length, and its cost depends only on the size of the key space.</p>
+<h3>Why this would not work against properly configured ECC</h3>
+<p>For secp256k1 the private key is a nearly 256-bit number (the group order is about 2<sup>256</sup>). Exhaustive search needs about 2<sup>256</sup> steps. The best generic algorithms, BSGS and Pollard’s rho [3], need about √(2<sup>256</sup>) = 2<sup>128</sup> group operations, and BSGS also needs impossible amounts of memory. The scaling table shows how that compares with the toy range on this machine. The Pohlig–Hellman method does not help because the group order of secp256k1 is prime. The security therefore comes from the size of the key space and the hardness assumption, not from secrecy of the algorithm.</p>
+<h3>Which weaknesses come from the restricted key space and which from the design</h3>
+<ul>
+<li><b>Restricted key space:</b> the search and BSGS attacks above, and the fact that a small k makes Q = kG a short multiple of G. A proper random 256-bit key removes all of these.</li>
+<li><b>Design of the toy scheme, even with a full-size key:</b> no authentication, so ciphertexts can be modified undetected (tamper demo); a hand-made keystream from Keccak-256 instead of a standardised, analysed key derivation function and authenticated cipher; XOR encryption leaks the XOR of two plaintexts if r is ever reused, because the keystream would repeat; and no checking that received points lie on the curve. Real systems use analysed constructions such as ECIES.</li>
+<li><b>Caesar by comparison:</b> its flaws are the 26-key space and the preserved letter statistics; a larger shift range would not help because the statistics remain [4].</li>
+</ul>
+<p class="note">Shannon’s theory explains why [4]: a cipher whose ciphertext keeps the redundancy of the language lets a statistical test narrow the key quickly, and the amount of ciphertext needed (the unicity distance) is short for Caesar. Keystream-based ciphers push the output towards uniform noise, so the remaining defence is the size of the key space.</p>
+
+<h2>8. Self-test</h2>
+<div class="card"><button id="test" class="alt">Run self-test</button><div id="testOut" class="mono"></div></div>
+
+<h2>9. Sources</h2>
+<ol class="src">
+<li>W. Diffie, M. E. Hellman, “New directions in cryptography”, <i>IEEE Transactions on Information Theory</i> 22(6), 1976, pp. 644–654.</li>
+<li>N. Koblitz, “Elliptic curve cryptosystems”, <i>Mathematics of Computation</i> 48(177), 1987, pp. 203–209. DOI 10.1090/S0025-5718-1987-0866109-5.</li>
+<li>J. M. Pollard, “Monte Carlo methods for index computation (mod p)”, <i>Mathematics of Computation</i> 32(143), 1978, pp. 918–924. DOI 10.1090/S0025-5718-1978-0491431-9.</li>
+<li>C. E. Shannon, “Communication theory of secrecy systems”, <i>Bell System Technical Journal</i> 28(4), 1949, pp. 656–715.</li>
+<li>T. Jakobsen, “A fast method for cryptanalysis of substitution ciphers”, <i>Cryptologia</i> 19(3), 1995, pp. 265–274. DOI 10.1080/0161-119591883944.</li>
+</ol>
+</main>
+
+<script>
+//CORE-START
+const enc8=new TextEncoder(),dec8=new TextDecoder();
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+const unhex=s=>Uint8Array.from(s.match(/../g)||[],h=>parseInt(h,16));
+const concat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
+const M64=(1n<<64n)-1n;
+const rot=(v,r)=>r?((v<<BigInt(r))|(v>>BigInt(64-r)))&M64:v;
+const RC=[],RO=new Array(25).fill(0);
+(()=>{let R=1;for(let t=0;t<24;t++){let c=0n;for(let j=0;j<7;j++){if(R&1)c|=1n<<BigInt((1<<j)-1);R=(R&0x80)?((R<<1)^0x71)&0xff:(R<<1)&0xff;}RC.push(c);}
+let x=1,y=0;for(let t=0;t<24;t++){RO[x+5*y]=((t+1)*(t+2)/2)%64;[x,y]=[y,(2*x+3*y)%5];}})();
+function keccakF(A){for(let r=0;r<24;r++){const C=[],D=[];
+for(let x=0;x<5;x++)C[x]=A[x]^A[x+5]^A[x+10]^A[x+15]^A[x+20];
+for(let x=0;x<5;x++)D[x]=C[(x+4)%5]^rot(C[(x+1)%5],1);
+for(let i=0;i<25;i++)A[i]^=D[i%5];
+const B=new Array(25);
+for(let x=0;x<5;x++)for(let y=0;y<5;y++)B[y+5*((2*x+3*y)%5)]=rot(A[x+5*y],RO[x+5*y]);
+for(let y=0;y<5;y++)for(let x=0;x<5;x++)A[x+5*y]=B[x+5*y]^((~B[(x+1)%5+5*y]&M64)&B[(x+2)%5+5*y]);
+A[0]^=RC[r];}}
+function keccak256(msg){const rate=136,n=Math.ceil((msg.length+1)/rate)*rate,p=new Uint8Array(n);
+p.set(msg);p[msg.length]^=1;p[n-1]^=0x80;const A=new Array(25).fill(0n);
+for(let off=0;off<n;off+=rate){for(let i=0;i<rate/8;i++){let v=0n;for(let b=7;b>=0;b--)v=(v<<8n)|BigInt(p[off+i*8+b]);A[i]^=v;}keccakF(A);}
+const out=new Uint8Array(32);for(let i=0;i<4;i++){let v=A[i];for(let b=0;b<8;b++){out[i*8+b]=Number(v&0xffn);v>>=8n;}}return out;}
+/* secp256k1 */
+const P=(1n<<256n)-(1n<<32n)-977n;
+const N=0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+const GX=0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n;
+const GY=0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n;
+const md=a=>{a%=P;return a<0n?a+P:a;};
+function pw(b,e,m){let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n;}return r;}
+function jdbl(p){if(!p||p[1]===0n)return null;const[X,Y,Z]=p;
+const A=X*X%P,B=Y*Y%P,C=B*B%P,D=md(2n*((X+B)*(X+B)-A-C)),E=3n*A%P,F=E*E%P,X3=md(F-2n*D);
+return[X3,md(E*(D-X3)-8n*C),2n*Y*Z%P];}
+function jadd(p,q){if(!p)return q;if(!q)return p;
+const[X1,Y1,Z1]=p,[X2,Y2,Z2]=q,Z1Z1=Z1*Z1%P,Z2Z2=Z2*Z2%P;
+const U1=X1*Z2Z2%P,U2=X2*Z1Z1%P,S1=Y1*Z2%P*Z2Z2%P,S2=Y2*Z1%P*Z1Z1%P,H=md(U2-U1),R=md(S2-S1);
+if(H===0n)return R===0n?jdbl(p):null;
+const H2=H*H%P,H3=H*H2%P,V=U1*H2%P,X3=md(R*R-H3-2n*V);
+return[X3,md(R*(V-X3)-S1*H3),H*Z1%P*Z2%P];}
+function toAff(p){if(!p)return null;const zi=pw(p[2],P-2n,P),z2=zi*zi%P;return[p[0]*z2%P,p[1]*z2%P*zi%P];}
+function mulP(k,pt){let R=null;const B=[pt[0],pt[1],1n];
+for(const bit of k.toString(2)){R=jdbl(R);if(bit==='1')R=jadd(R,B);}return toAff(R);}
+const mul=k=>mulP(k,[GX,GY]);
+const aadd=(a,b)=>toAff(jadd(a&&[a[0],a[1],1n],b&&[b[0],b[1],1n]));
+const neg=a=>a&&[a[0],md(-a[1])];
+const eqA=(a,b)=>(!a&&!b)||(!!a&&!!b&&a[0]===b[0]&&a[1]===b[1]);
+const b32=v=>unhex(v.toString(16).padStart(64,'0'));
+const big=u=>BigInt('0x'+hex(u));
+const randBytes=n=>crypto.getRandomValues(new Uint8Array(n));
+/* toy ECC scheme */
+function stream(Sx,len){const out=new Uint8Array(len);
+for(let i=0;i*32<len;i++){const h=keccak256(concat(b32(Sx),Uint8Array.of(i>>8,i&255)));out.set(h.slice(0,Math.min(32,len-i*32)),i*32);}return out;}
+const xor=(a,b)=>a.map((v,i)=>v^b[i]);
+function eccKeygen(bits){const k=1n+big(randBytes(8))%(1n<<BigInt(bits));return{k,Q:mul(k)};}
+function eccEncrypt(msg,Q){const r=1n+big(randBytes(32))%(N-1n),R=mul(r),S=mulP(r,Q);return{R,ct:xor(msg,stream(S[0],msg.length))};}
+function eccDecrypt(R,ct,k){const S=mulP(k,R);return xor(ct,stream(S[0],ct.length));}
+const yld=()=>new Promise(r=>setTimeout(r,0));
+async function bruteForce(Q,maxK,prog){const t0=performance.now(),Gj=[GX,GY,1n];let cur=Gj;
+for(let k=1n;k<=maxK;k++){const z2=cur[2]*cur[2]%P;
+if(cur[0]===Q[0]*z2%P&&cur[1]===Q[1]*z2%P*cur[2]%P)return{k,steps:Number(k),ms:performance.now()-t0};
+cur=jadd(cur,Gj);if(k%20000n===0n){if(prog)prog(Number(k));await yld();}}
+return null;}
+async function bsgs(Q,range){const t0=performance.now(),m=Math.ceil(Math.sqrt(Number(range))),G=[GX,GY],key=a=>a?a[0].toString(16)+','+a[1].toString(16):'O',tab=new Map();
+let cur=null;for(let j=0;j<m;j++){tab.set(key(cur),j);cur=aadd(cur,G);if(j%2000===1999)await yld();}
+const step=neg(cur);let g=Q;
+for(let i=0;i<=m+1;i++){if(tab.has(key(g))){const k=BigInt(i)*BigInt(m)+BigInt(tab.get(key(g)));
+if(k>0n&&eqA(mul(k),Q))return{k,steps:m+i,m,ms:performance.now()-t0};}
+g=aadd(g,step);if(i%2000===1999)await yld();}
+return null;}
+/* Caesar and statistics */
+const caesar=(t,k)=>t.replace(/[a-z]/gi,c=>{const b=c<='Z'?65:97;return String.fromCharCode((((c.charCodeAt(0)-b+k)%26)+26)%26+b);});
+const toL=t=>t.toUpperCase().replace(/[^A-Z]/g,'');
+const cnt=l=>{const c=Array(26).fill(0);for(const ch of l)c[ch.charCodeAt(0)-65]++;return c;};
+const ic=c=>{const n=c.reduce((s,v)=>s+v,0);return c.reduce((s,v)=>s+v*(v-1),0)/(n*(n-1));};
+const REF=[8.167,1.492,2.782,4.253,12.702,2.228,2.015,6.094,6.966,0.153,0.772,4.025,2.406,6.749,7.507,1.929,0.095,5.987,6.327,9.056,2.758,0.978,2.360,0.150,1.974,0.074].map(v=>v/100);
+function trainBigrams(letters){const c=Array.from({length:26},()=>Array(26).fill(0));
+for(let i=0;i+1<letters.length;i++)c[letters.charCodeAt(i)-65][letters.charCodeAt(i+1)-65]++;
+return c.map(row=>{const s=row.reduce((a,b)=>a+b,0);return row.map(v=>Math.log((v+0.5)/(s+13)));});}
+function scoreAll(cl,model){const n=cl.length,c=cnt(cl),res=[];
+for(let k=0;k<26;k++){let chi=0;for(let i=0;i<26;i++){const o=c[(i+k)%26],e=n*model.freq[i];chi+=(o-e)**2/e;}
+let bg=0;for(let i=0;i+1<n;i++)bg+=model.lp[(cl.charCodeAt(i)-65-k+26)%26][(cl.charCodeAt(i+1)-65-k+26)%26];
+res.push({k,chi,bg});}return res;}
+const peakKey=l=>{const c=cnt(l);return(c.indexOf(Math.max(...c))-4+26)%26;};
+const bestChi=r=>r.reduce((a,b)=>b.chi<a.chi?b:a).k;
+const bestBg=r=>r.reduce((a,b)=>b.bg>a.bg?b:a).k;
+function experiment(model,testL,lengths,T){return lengths.map(L=>{const ok=[0,0,0];
+for(let t=0;t<T;t++){const s=Math.floor(Math.random()*(testL.length-L+1)),k=1+Math.floor(Math.random()*25),cl=toL(caesar(testL.slice(s,s+L),k)),r=scoreAll(cl,model);
+if(peakKey(cl)===k)ok[0]++;if(bestChi(r)===k)ok[1]++;if(bestBg(r)===k)ok[2]++;}
+return{L,p:ok.map(v=>v/T)};});}
+const SAMPLE="Cryptography is the practice of protecting information so that only the intended reader can understand it. For thousands of years people have hidden messages by changing the letters of a text according to a secret rule. One of the oldest and simplest rules is attributed to Julius Caesar, who is said to have shifted every letter of his private letters by a fixed number of places in the alphabet. A friend who knew the shift could undo it easily, while a stranger who intercepted the message would see only nonsense. The weakness of this idea is that it changes the letters but not the habits of the language. In every language some letters appear much more often than others, and a simple substitution moves those habits around without destroying them. A patient analyst can count the letters of a secret message, compare the counts with what is normal for the language, and find the shift that makes the text look natural again. This is a statistical argument, and it shows how probability can be used as a tool against secrets. Modern systems are built to avoid this kind of leak. A good cipher produces output that looks like random noise, so that counting symbols reveals nothing about the message that was hidden. Public key cryptography adds a different idea: two keys that are related by mathematics, one that can be shared with the whole world and one that must be kept private. Anyone can use the public key to send a protected message, but only the owner of the private key can read it. The security of such a system depends on a problem that is easy to compute in one direction and extremely hard to reverse. When the secret key is chosen from a very small set, however, an attacker can simply try every possibility until the right one is found. For this reason the size of the key space is one of the first things an engineer checks when judging how strong a system really is.";
+const SAMPLEL=toL(SAMPLE),SPLIT=Math.floor(SAMPLEL.length*0.6),TRAINL=SAMPLEL.slice(0,SPLIT),TESTL=SAMPLEL.slice(SPLIT);
+const defaultModel=()=>({freq:REF,lp:trainBigrams(TRAINL),test:TESTL,src:'published English letter frequencies; bigrams from the first 60% of the built-in sample'});
+//CORE-END
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hx=v=>v.toString(16).padStart(64,'0');
+const fmtA=a=>a?`(${hx(a[0])}, ${hx(a[1])})`:'O';
+let K=0n,Q=null,E=null,model=defaultModel(),stepUs={bf:12,bs:150};
+
+function eccDemo(){
+const bits=Math.max(8,Math.min(32,+$('bits').value||18)),m=enc8.encode($('msg').value);
+const kp=eccKeygen(bits);K=kp.k;Q=kp.Q;E=eccEncrypt(m,Q);
+$('eK').textContent=K.toString()+' (hex '+K.toString(16)+')';
+$('eQ').textContent=fmtA(Q);$('eR').textContent=fmtA(E.R);$('eC').textContent=hex(E.ct);
+$('eD').textContent=dec8.decode(eccDecrypt(E.R,E.ct,K));
+const t=E.ct.slice();t[0]^=1;$('eT').textContent=dec8.decode(eccDecrypt(E.R,t,K));
+$('atkEccOut').innerHTML='';}
+$('gen').onclick=eccDemo;$('tamper').onclick=eccDemo;
+function caesarDemo(){const s=Math.max(0,Math.min(25,+$('cs').value||0)),c=caesar($('msg').value,s);
+$('cC').textContent=c;$('cD').textContent=caesar(c,-s);}
+$('cgo').onclick=caesarDemo;
+
+function barsHtml(c,note){const m=Math.max(...c);return`<div class="bars">${c.map((v,i)=>`<div style="height:${100*v/m}%" title="${i}: ${v}"></div>`).join('')}</div><div class="note">${note}</div>`;}
+$('cmp').onclick=()=>{
+const pl=SAMPLE,k=7,cc=toL(caesar(pl,k)),cl=cnt(cc),pc=cnt(toL(pl));
+const bytes=eccEncrypt(enc8.encode(pl),eccKeygen(18).Q).ct,bc=Array(256).fill(0);bytes.forEach(b=>bc[b]++);
+const chi=(c,e)=>c.reduce((s,v)=>s+(v-e)**2/e,0),n1=cc.length,n2=bytes.length;
+const folded=Array(64).fill(0);bc.forEach((v,i)=>folded[i>>2]+=v);
+$('cmpOut').innerHTML=`<table><thead><tr><th>Data</th><th>Symbols</th><th>IC × alphabet size</th><th>Chi-square vs uniform</th><th>5% critical value</th></tr></thead><tbody>
+<tr><td>English plaintext letters</td><td>${n1}</td><td>${(ic(pc)*26).toFixed(2)}</td><td>${chi(pc,n1/26).toFixed(0)}</td><td>37.7 (25 df)</td></tr>
+<tr><td>Caesar ciphertext (key ${k})</td><td>${n1}</td><td>${(ic(cl)*26).toFixed(2)}</td><td>${chi(cl,n1/26).toFixed(0)}</td><td>37.7 (25 df)</td></tr>
+<tr><td>ECC-scheme ciphertext bytes</td><td>${n2}</td><td>${(ic(bc)*256).toFixed(2)}</td><td>${chi(bc,n2/256).toFixed(0)}</td><td>293.2 (255 df)</td></tr></tbody></table>
+<div class="two"><div><b>Caesar ciphertext: letter counts A–Z</b>${barsHtml(cl,'Same shape as English, rotated by the key.')}</div><div><b>ECC ciphertext: byte values (64 groups of 4)</b>${barsHtml(folded,'Flat: no usable pattern.')}</div></div>`;};
+
+function setModel(m){model=m;$('modelInfo').textContent='Current model: '+m.src+'.';}
+function fillSample(){const n=Math.max(5,Math.min(600,+$('fillN').value||200)),k=Math.max(1,Math.min(25,+$('fillK').value||7)),src=model.test;
+const s=Math.floor(Math.random()*(src.length-n+1));$('atkIn').value=caesar(src.slice(s,s+n),k);}
+$('fill').onclick=fillSample;
+$('atk').onclick=()=>{
+const raw=$('atkIn').value,cl=toL(raw);
+if(cl.length<3){$('atkOut').textContent='Enter some ciphertext first.';return;}
+const r=scoreAll(cl,model),pk=peakKey(cl),kc=bestChi(r),kb=bestBg(r);
+const rows=r.map(x=>`<tr><td>${x.k}</td><td>${x.chi.toFixed(1)}${x.k===kc?' <span class="ok">min</span>':''}</td><td>${x.bg.toFixed(1)}${x.k===kb?' <span class="ok">max</span>':''}</td><td class="mono">${esc(caesar(raw,-x.k).slice(0,48))}</td></tr>`).join('');
+$('atkOut').innerHTML=`<p>${cl.length} letters. Peak-letter guess: <b>${pk}</b>. Chi-square: <b>${kc}</b>. Bigram score: <b>${kb}</b>.${kc===kb&&kb===pk?' All three agree.':' The methods disagree, which is typical for short texts.'}</p>
+<div class="scroll" style="max-height:340px"><table><thead><tr><th>Key</th><th>Chi-square (low is better)</th><th>Bigram log-likelihood (high is better)</th><th>Decryption (start)</th></tr></thead><tbody>${rows}</tbody></table></div>`;};
+$('exp').onclick=async()=>{
+$('expOut').textContent='Running…';await yld();
+const res=experiment(model,model.test,[5,10,20,40,80,160,320].filter(L=>L<=model.test.length),300);
+const bar=p=>`<div class="pbar"><i style="width:${p*100}%"></i></div>`;
+$('expOut').innerHTML=`<div class="scroll"><table><thead><tr><th>Letters</th><th colspan="2">Peak letter</th><th colspan="2">Chi-square</th><th colspan="2">Bigram score</th></tr></thead><tbody>${res.map(r=>`<tr><td>${r.L}</td>${r.p.map(p=>`<td>${(p*100).toFixed(0)}%</td><td>${bar(p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<p class="note">Success = the exact key is recovered. Chance level is 4% (1 of 26). Short ciphertexts leave too much sampling noise for any method; accuracy rises with length. Results vary slightly between runs.</p>`;};
+
+function fmtTime(log2steps,us){const ls=log2steps*0.30103+Math.log10(us*1e-6);
+if(ls<-3)return'under a millisecond';const s=Math.pow(10,ls);
+if(ls<0)return(s*1000).toFixed(0)+' ms';if(s<60)return s.toFixed(1)+' s';if(s<3600)return(s/60).toFixed(1)+' min';
+if(s<86400)return(s/3600).toFixed(1)+' h';if(s<3.156e7)return(s/86400).toFixed(1)+' days';
+const ly=ls-Math.log10(3.156e7);return ly<6?Math.pow(10,ly).toFixed(ly<2?1:0)+' years':'about 10^'+Math.round(ly)+' years';}
+function scale(){const rows=[16,20,28,40,64,80,128,256];
+$('scale').innerHTML=`<thead><tr><th>Key bits</th><th>Exhaustive search (2^b steps)</th><th>BSGS / rho (about 2^(b/2) steps)</th></tr></thead><tbody>${rows.map(b=>`<tr><td>${b}</td><td>${fmtTime(b,stepUs.bf)}</td><td>${fmtTime(b/2+1,stepUs.bs)}</td></tr>`).join('')}</tbody>`;}
+
+async function finish(res,label){
+const out=$('atkEccOut');if(!res){out.innerHTML='<span class="bad">Not found in the range.</span>';return;}
+const ok=res.k===K,msg=dec8.decode(eccDecrypt(E.R,E.ct,res.k));
+out.innerHTML=`<p><b>${label}</b> recovered k = <span class="mono">${res.k}</span> (${ok?'<span class="ok">matches the real key</span>':'<span class="bad">differs</span>'}) after ${res.steps.toLocaleString()} steps in ${(res.ms/1000).toFixed(2)} s.<br>Decrypted message: <span class="big">${esc(msg)}</span></p>`;}
+$('bf').onclick=async()=>{
+const bits=Math.max(8,Math.min(32,+$('bits').value||18));
+if(!Q){eccDemo();}
+if(bits>22){$('atkEccOut').textContent='Exhaustive search is limited to b ≤ 22 on this page. Lower b in section 2 and generate a new key pair.';return;}
+$('atkEccOut').textContent='Searching…';
+const res=await bruteForce(Q,1n<<BigInt(bits),n=>{$('atkEccOut').textContent='Searching… '+n.toLocaleString()+' steps';});
+if(res)stepUs.bf=res.ms*1000/res.steps;scale();await finish(res,'Exhaustive search');};
+$('bs').onclick=async()=>{
+const bits=Math.max(8,Math.min(32,+$('bits').value||18));
+if(!Q){eccDemo();}
+if(bits>28){$('atkEccOut').textContent='BSGS is limited to b ≤ 28 on this page.';return;}
+$('atkEccOut').textContent='Running baby-step giant-step…';await yld();
+const res=await bsgs(Q,1n<<BigInt(bits));
+if(res)stepUs.bs=res.ms*1000/res.steps;scale();await finish(res,'Baby-step giant-step');};
+
+$('test').onclick=async()=>{
+const out=[],ck=(n,ok)=>out.push((ok?'PASS  ':'FAIL  ')+n);
+ck('Keccak-256("") = c5d24601…',hex(keccak256(new Uint8Array(0)))==='c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470');
+ck('G lies on the curve',md(GY*GY)===md(GX*GX*GX+7n));
+ck('N·G is the point at infinity',mul(N)===null);
+const kp=eccKeygen(12),m=enc8.encode('test message'),e=eccEncrypt(m,kp.Q);
+ck('ECC encrypt then decrypt',dec8.decode(eccDecrypt(e.R,e.ct,kp.k))==='test message');
+const b=await bruteForce(kp.Q,1n<<12n);ck('Exhaustive search finds k (b = 12)',!!b&&b.k===kp.k);
+const s=await bsgs(kp.Q,1n<<12n);ck('BSGS finds k (b = 12)',!!s&&s.k===kp.k);
+ck('Caesar round trip',caesar(caesar('Hello, World',5),-5)==='Hello, World'&&caesar('ABC',3)==='DEF');
+const cl=toL(caesar(TESTL.slice(0,200),9)),r=scoreAll(cl,defaultModel());
+ck('Chi-square recovers Caesar key 9 from 200 letters',bestChi(r)===9);
+$('testOut').innerHTML=out.join('<br>');};
+
+setModel(model);eccDemo();caesarDemo();fillSample();scale();
+</script>
+</body>
+</html>
