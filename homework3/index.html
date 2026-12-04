@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW3: Penetration scores, the Law of Large Numbers and the Central Limit Theorem</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--bar:#7fb8b1}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--bar:#2f6b66}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:940px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.4em 0 .3em}
+p,li{max-width:74ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px;flex:1;min-width:110px}
+input,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.sel{background:var(--acc)!important;color:#fff!important}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:760px){.grid3{grid-template-columns:1fr}}
+.grid3 p{font-size:.82rem;color:var(--mute);margin:4px 0 0}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:700px){.grid4{grid-template-columns:repeat(2,1fr)}}
+.grid4 div{font-size:.78rem;color:var(--mute)}
+svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:.9rem}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.82rem}
+.ok{color:var(--acc);font-weight:700}.bad{color:var(--hi);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Penetration scores: Law of Large Numbers and Central Limit Theorem</h1>
+<p class="note">Statistics, Homework 3. </p>
+
+<h2>1. Setup</h2>
+<p>An attacker works through <b>n systems</b> one after another. At step i the score increment is X<sub>i</sub>, and the increments are independent and identically distributed. The <b>total score</b> after n steps is S<sub>n</sub> = X<sub>1</sub> + … + X<sub>n</sub>. There are <b>m attackers</b>, each producing their own independent trajectory, so m is the number of independent samples of S<sub>n</sub> available to study its distribution. Section 5 also looks at the alternative reading where all m·n attempts are pooled into one aggregate score.</p>
+<ul>
+<li><b>Bernoulli model:</b> X<sub>i</sub> = 1 (system penetrated) with probability p, otherwise 0. Mean p, variance p(1 − p).</li>
+<li><b>Rademacher model:</b> X<sub>i</sub> = +1 or −1 with probability 1/2 each (symmetric, zero mean). Mean 0, variance 1.</li>
+</ul>
+<p>Three quantities are studied: the total S<sub>n</sub>, the average S<sub>n</sub>/n, and the normalised total S<sub>n</sub>/√n. For independent steps with mean μ and variance σ² the theory is:</p>
+<div class="scroll"><table>
+<thead><tr><th>Quantity</th><th>Mean</th><th>Variance</th><th>Behaviour as n grows</th></tr></thead>
+<tbody>
+<tr><td>S<sub>n</sub></td><td>nμ</td><td>nσ²</td><td>Spread grows like √n</td></tr>
+<tr><td>S<sub>n</sub>/n</td><td>μ</td><td>σ²/n</td><td>Variance shrinks to 0: Law of Large Numbers</td></tr>
+<tr><td>S<sub>n</sub>/√n</td><td>√n·μ</td><td>σ²</td><td>Variance constant; for μ = 0 the limit is N(0, σ²): Central Limit Theorem</td></tr>
+</tbody></table></div>
+<p>The Law of Large Numbers (weak form) says S<sub>n</sub>/n → μ in probability: P(|S<sub>n</sub>/n − μ| &gt; ε) → 0 for every ε &gt; 0. The Central Limit Theorem says (S<sub>n</sub> − nμ)/(σ√n) → N(0, 1) in distribution. For Bernoulli, μ = p ≠ 0, so S<sub>n</sub>/√n itself drifts away (its mean is p√n); the CLT applies to the centred and standardised version, which is added as an extra row below.</p>
+
+<div class="card">
+<div class="row">
+<label>Bernoulli p<input id="p" type="number" min="0.01" max="0.99" step="0.01" value="0.3"></label>
+<label>Attackers m (trajectories)<input id="m" type="number" min="200" max="10000" step="100" value="2000"></label>
+<label>LLN tolerance ε<input id="eps" type="number" min="0.005" max="0.5" step="0.005" value="0.05"></label>
+<label>Random seed<input id="seed" type="number" value="2026"></label>
+<button id="run">Simulate</button>
+</div>
+<p class="note" id="status"></p>
+<p class="note">System sizes used: n = 10, 100, 1,000 and 10,000. Each attacker’s trajectory is simulated once up to n = 10,000, and the scores at the smaller n are read off along the way, so the four sizes use the same attackers. A given seed always gives the same results.</p>
+</div>
+
+<div class="card"><b>Choose the system size n for the histograms below</b>
+<div class="row" id="nbtns"><button class="alt" data-i="0">n = 10</button><button class="alt" data-i="1">n = 100</button><button class="alt sel" data-i="2">n = 1,000</button><button class="alt" data-i="3">n = 10,000</button></div>
+<p class="note">Each histogram counts how many of the m attackers ended with a given value. Tall bars mean many attackers ended there.</p></div>
+<div id="B"></div>
+<div id="R"></div>
+<div id="E"></div>
+
+<h2>6. Interpretation for n systems and m attackers</h2>
+<ul>
+<li><b>Larger system size n.</b> The fraction of compromised systems S<sub>n</sub>/n concentrates around p (Bernoulli) or 0 (Rademacher), and its variance falls like 1/n. A large fleet therefore behaves predictably in relative terms. The absolute count S<sub>n</sub> becomes less predictable in absolute terms, since its standard deviation grows like √n, although its relative spread (standard deviation divided by mean) still falls like 1/√n for Bernoulli.</li>
+<li><b>Normalised score S<sub>n</sub>/√n.</b> Dividing by √n is exactly the scale at which the fluctuations neither vanish nor explode. For the Rademacher walk it has variance 1 for every n and its shape approaches the bell curve, so the probability of an unusually large deviation can be estimated from the normal distribution, for example about 5% of the time beyond ±1.96.</li>
+<li><b>More attackers m.</b> Attackers are independent samples of the same process, so m does not change the distribution of one attacker’s score. It improves what we learn about it: histograms, variances and tail probabilities are estimated more precisely (error shrinking like 1/√m, section 5). If the m·n attempts are pooled into one aggregate score, the aggregate has relative fluctuation shrinking like 1/√(m·n).</li>
+<li><b>Limits of the model.</b> The results rely on independence and identical distribution. Real attackers share tools and real systems share vulnerabilities, so successes are positively correlated, the variance of the total can stay much larger than nσ², and the neat 1/√n behaviour is optimistic. Success probabilities also differ between systems, and heavy-tailed damage would weaken the Central Limit Theorem.</li>
+</ul>
+
+</main>
+
+<script>
+//CORE-START
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const NS=[10,100,1000,10000];
+function simulate(p,rad,m,cps,rng,keep=8,trajLen=1000){
+const nmax=cps[cps.length-1],S=cps.map(()=>new Float64Array(m)),traj=[];
+for(let a=0;a<m;a++){
+if(a<keep){let s=0,ci=0;const k=new Float64Array(trajLen+1);
+for(let i=1;i<=nmax;i++){s+=rad?(rng()<0.5?-1:1):(rng()<p?1:0);if(i<=trajLen)k[i]=s;if(i===cps[ci]){S[ci][a]=s;ci++;}}
+traj.push(k);}
+else{let s=0,i=0;
+for(let ci=0;ci<cps.length;ci++){const end=cps[ci];
+if(rad){for(;i<end;i++)s+=rng()<0.5?-1:1;}else{for(;i<end;i++)s+=rng()<p?1:0;}
+S[ci][a]=s;}}}
+return{S,traj};}
+const mean=a=>{let s=0;for(const v of a)s+=v;return s/a.length;};
+const vari=a=>{const mu=mean(a);let s=0;for(const v of a)s+=(v-mu)*(v-mu);return s/(a.length-1);};
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
+return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+function ks(vals){const a=Float64Array.from(vals).sort(),m=a.length;let d=0;
+for(let i=0;i<m;i++){const F=Phi(a[i]);d=Math.max(d,Math.abs((i+1)/m-F),Math.abs(i/m-F));}return d;}
+const model=(rad,p)=>rad?{mu:0,s2:1}:{mu:p,s2:p*(1-p)};
+//CORE-END
+
+const $=id=>document.getElementById(id);
+const yld=()=>new Promise(r=>setTimeout(r,0));
+const f=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'n/a';
+const fn=n=>n.toLocaleString('en-US');
+let results=null;
+
+function histSvg(vals,lo,hi,bins,pdf,mark){
+const W=300,H=170,pl=6,pr=6,pt=8,pb=26,w=W-pl-pr,h=H-pt-pb,c=new Array(bins).fill(0),bw=(hi-lo)/bins,m=vals.length;
+for(const v of vals){const b=Math.floor((v-lo)/bw);if(b>=0&&b<bins)c[b]++;}
+const dens=c.map(x=>x/(m*bw));let ym=Math.max(...dens);
+if(pdf)for(let i=0;i<=80;i++)ym=Math.max(ym,pdf(lo+(hi-lo)*i/80));
+const X=x=>pl+(x-lo)/(hi-lo)*w,Y=y=>pt+h-y/ym*h,dg=Math.abs(hi-lo)<10?2:0;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histogram">`;
+dens.forEach((d,i)=>{s+=`<rect x="${X(lo+i*bw).toFixed(1)}" y="${Y(d).toFixed(1)}" width="${(bw/(hi-lo)*w-0.6).toFixed(1)}" height="${(pt+h-Y(d)).toFixed(1)}" fill="var(--bar)"/>`;});
+if(pdf){let d='';for(let i=0;i<=80;i++){const x=lo+(hi-lo)*i/80;d+=(i?'L':'M')+X(x).toFixed(1)+','+Y(pdf(x)).toFixed(1);}
+s+=`<path d="${d}" fill="none" stroke="var(--hi)" stroke-width="2"/>`;}
+if(mark!==undefined)s+=`<line x1="${X(mark)}" y1="${pt}" x2="${X(mark)}" y2="${pt+h}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${X(mark)}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--ink)">${f(mark,mark%1?2:0)}</text>`;
+s+=`<line x1="${pl}" y1="${pt+h}" x2="${W-pr}" y2="${pt+h}" stroke="var(--mute)"/>`;
+s+=`<text x="${pl}" y="${H-4}" font-size="11" fill="var(--mute)">${f(lo,dg)}</text><text x="${W-pr}" y="${H-4}" font-size="11" text-anchor="end" fill="var(--mute)">${f(hi,dg)}</text></svg>`;
+return s;}
+
+function trajSvg(traj,kind,mo){
+const W=700,H=240,pl=48,pr=12,pt=10,pb=34,w=W-pl-pr,h=H-pt-pb,K=1000,k0=kind==='avg'?10:0,L=traj.slice(0,5);
+const val=(t,k)=>kind==='sum'?t[k]:t[k]/k,mline=k=>kind==='sum'?k*mo.mu:mo.mu;
+let lo=Infinity,hi=-Infinity;
+for(const t of L)for(let k=Math.max(k0,1);k<=K;k+=5){const v=val(t,k);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+lo=Math.min(lo,mline(K),mline(Math.max(k0,1)));hi=Math.max(hi,mline(K),mline(Math.max(k0,1)));
+if(kind==='avg'){lo=Math.max(lo,mo.mu-1);hi=Math.min(hi,mo.mu+1);}
+const pad=(hi-lo)*0.05;lo-=pad;hi+=pad;
+const X=k=>pl+(k-k0)/(K-k0)*w,Y=v=>pt+h-(v-lo)/(hi-lo)*h,dg=kind==='sum'?0:2;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sample trajectories">`;
+L.forEach((t,i)=>{let d='';for(let k=Math.max(k0,1);k<=K;k+=(k<50?1:3)){d+=(d?'L':'M')+X(k).toFixed(1)+','+Y(val(t,k)).toFixed(1);}
+s+=`<path d="${d}" fill="none" stroke="hsl(${i*70+10} 65% 42%)" stroke-width="1.6"/>`;});
+const k1=Math.max(k0,1);
+s+=`<line x1="${X(k1)}" y1="${Y(mline(k1))}" x2="${X(K)}" y2="${Y(mline(K))}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>`;
+s+=`<line x1="${pl}" y1="${pt+h}" x2="${W-pr}" y2="${pt+h}" stroke="var(--mute)"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt+h}" stroke="var(--mute)"/>`;
+s+=`<text x="${pl-6}" y="${pt+10}" font-size="12" text-anchor="end" fill="var(--mute)">${f(hi,dg)}</text><text x="${pl-6}" y="${pt+h}" font-size="12" text-anchor="end" fill="var(--mute)">${f(lo,dg)}</text>`;
+s+=`<text x="${pl}" y="${H-16}" font-size="12" fill="var(--mute)">${k0}</text><text x="${W-pr}" y="${H-16}" font-size="12" text-anchor="end" fill="var(--mute)">${K}</text>`;
+s+=`<text x="${pl+w/2}" y="${H-3}" font-size="12" text-anchor="middle" fill="var(--mute)">number of systems attacked so far</text></svg>`;
+return s;}
+
+function renderModel(key,title,rad,p,res,eps,m){
+const mo=model(rad,p),mu=mo.mu,s2=mo.s2,sd=Math.sqrt(s2);
+const sdev=i=>Math.sqrt(NS[i]*s2);
+let h=`<h2>${key==='B'?'3':'4'}. ${title}</h2>`;
+h+=`<p>${rad?'X<sub>i</sub> = ±1, each with probability 1/2, so μ = 0 and σ² = 1.':`X<sub>i</sub> ∈ {0, 1} with p = ${p}, so μ = ${p} and σ² = ${f(s2,4)}.`} ${fn(m)} attackers.</p>`;
+h+=`<h3>Five attackers, one line each</h3><div class="card"><p><b>Total score so far.</b> Each line is one attacker going through 1,000 systems. The dashed black line is the average path (${rad?'flat at 0':'rising by '+p+' per system'}).</p>${trajSvg(res.traj,'sum',mo)}<p><b>Average score so far</b> (total divided by the number of systems attacked). The lines wobble at first and then settle near the dashed line at ${f(mu,2)}: that is the Law of Large Numbers.</p>${trajSvg(res.traj,'avg',mo)}</div>`;
+h+=`<h3>What the final scores look like across all ${fn(m)} attackers</h3><div id="hist${key}"></div>`;
+// variance table
+const Z=i=>rad?res.S[i].map(v=>v/Math.sqrt(NS[i])):res.S[i].map(v=>(v-NS[i]*p)/Math.sqrt(NS[i]*s2));
+h+=`<h3>Variance under the three normalisations</h3><div class="scroll"><table><thead><tr><th></th>${NS.map(n=>`<th>n = ${fn(n)}</th>`).join('')}</tr></thead><tbody>`;
+h+=`<tr><td>Var(S<sub>n</sub>), simulated</td>${NS.map((n,i)=>`<td>${f(vari(res.S[i]),2)}</td>`).join('')}</tr><tr><td>Var(S<sub>n</sub>), theory nσ²</td>${NS.map(n=>`<td>${f(n*s2,2)}</td>`).join('')}</tr>`;
+h+=`<tr><td>Var(S<sub>n</sub>/n), simulated</td>${NS.map((n,i)=>`<td>${vari(res.S[i].map(v=>v/n)).toExponential(2)}</td>`).join('')}</tr><tr><td>Var(S<sub>n</sub>/n), theory σ²/n</td>${NS.map(n=>`<td>${(s2/n).toExponential(2)}</td>`).join('')}</tr>`;
+h+=`<tr><td>Var(S<sub>n</sub>/√n), simulated</td>${NS.map((n,i)=>`<td>${f(vari(res.S[i].map(v=>v/Math.sqrt(n))),3)}</td>`).join('')}</tr><tr><td>Var(S<sub>n</sub>/√n), theory σ²</td>${NS.map(()=>`<td>${f(s2,3)}</td>`).join('')}</tr>`;
+h+=`<tr><td>Mean of S<sub>n</sub>/√n, simulated</td>${NS.map((n,i)=>`<td>${f(mean(res.S[i])/Math.sqrt(n),3)}</td>`).join('')}</tr><tr><td>Mean of S<sub>n</sub>/√n, theory √n·μ</td>${NS.map(n=>`<td>${f(Math.sqrt(n)*mu,3)}</td>`).join('')}</tr></tbody></table></div>`;
+h+=`<p class="note">Simulated variances carry a sampling error of roughly ${f(100*Math.sqrt(2/(m-1)),1)}% with m = ${fn(m)}. Var(S<sub>n</sub>) grows linearly in n, Var(S<sub>n</sub>/n) falls like 1/n, and Var(S<sub>n</sub>/√n) stays at σ².</p>`;
+// LLN
+h+=`<h3>Law of Large Numbers: P(|S<sub>n</sub>/n − μ| &gt; ε) with ε = ${eps}</h3><div class="scroll"><table><thead><tr><th>n</th><th>Simulated</th><th>Chebyshev bound σ²/(nε²)</th><th>Hoeffding bound</th></tr></thead><tbody>`;
+NS.forEach((n,i)=>{let c=0;for(const v of res.S[i])if(Math.abs(v/n-mu)>eps)c++;
+const cheb=Math.min(1,s2/(n*eps*eps)),hoef=Math.min(1,rad?2*Math.exp(-n*eps*eps/2):2*Math.exp(-2*n*eps*eps));
+h+=`<tr><td>${fn(n)}</td><td>${f(c/m,4)}</td><td>${f(cheb,4)}</td><td>${f(hoef,4)}</td></tr>`;});
+h+=`</tbody></table></div><p class="note">The probability of missing μ by more than ε falls towards 0 as n grows, which is convergence in probability. Both bounds hold but are conservative; Hoeffding is much tighter for large n.</p>`;
+// CLT
+h+=`<h3>Central Limit Theorem: ${rad?'S<sub>n</sub>/√n':'(S<sub>n</sub> − np)/√(np(1 − p))'} against N(0, 1)</h3><div class="scroll"><table><thead><tr><th>n</th><th>Kolmogorov–Smirnov distance</th><th>Mean (target 0)</th><th>Variance (target 1)</th><th>P(|Z| ≤ 1.96) (target 0.950)</th></tr></thead><tbody>`;
+NS.forEach((n,i)=>{const z=Z(i);let c=0;for(const v of z)if(Math.abs(v)<=1.96)c++;
+h+=`<tr><td>${fn(n)}</td><td>${f(ks(z),4)}</td><td>${f(mean(z),3)}</td><td>${f(vari(z),3)}</td><td>${f(c/m,3)}</td></tr>`;});
+h+=`</tbody></table></div><p class="note">The KS distance is the largest gap between the simulated distribution function and the normal one. With m = ${fn(m)} samples, a gap of about ${f(1.36/Math.sqrt(m),3)} is just sampling noise at the 5% level, so the distance should fall towards that floor as n grows. For small n the lattice structure of the sum keeps it higher.</p>`;
+return h;}
+
+function renderEffects(p,m,resB){
+const s2=p*(1-p);
+let h=`<h2>5. Effect of system size n and number of attackers m</h2><h3>One attacker versus pooled attackers (Bernoulli model, p = ${p})</h3><div class="scroll"><table><thead><tr><th>n</th><th>E[S<sub>n</sub>]</th><th>SD(S<sub>n</sub>)</th><th>SD(S<sub>n</sub>/n)</th><th>Relative SD, one attacker</th><th>Relative SD, ${fn(m)} attackers pooled</th></tr></thead><tbody>`;
+NS.forEach(n=>{h+=`<tr><td>${fn(n)}</td><td>${f(n*p,1)}</td><td>${f(Math.sqrt(n*s2),2)}</td><td>${f(Math.sqrt(s2/n),4)}</td><td>${f(Math.sqrt(s2*n)/(n*p),3)}</td><td>${f(Math.sqrt(s2*n*m)/(n*m*p),4)}</td></tr>`;});
+h+=`</tbody></table></div><p class="note">Theoretical values. The absolute spread SD(S<sub>n</sub>) grows like √n while the spread of the fraction S<sub>n</sub>/n shrinks like 1/√n. Pooling m attackers divides the relative spread by a further √m.</p>`;
+const i=2,n=NS[i],S=resB.S[i];
+h+=`<h3>How many attackers are needed to estimate the distribution? (Bernoulli, n = ${fn(n)})</h3><div class="scroll"><table><thead><tr><th>Attackers used</th><th>Mean of S<sub>n</sub>/n (true ${p})</th><th>Standard error of that mean</th><th>Sample Var(S<sub>n</sub>) (true ${f(n*s2,1)})</th></tr></thead><tbody>`;
+[...new Set([10,100,1000,m].filter(k=>k<=m))].forEach(k=>{const a=Array.from(S.slice(0,k));h+=`<tr><td>${fn(k)}</td><td>${f(mean(a)/n,4)}</td><td>${f(Math.sqrt(vari(a)/k)/n,4)}</td><td>${f(vari(a),1)}</td></tr>`;});
+h+=`</tbody></table></div><p class="note">Using the first k of the simulated attackers. With few attackers the estimates are noisy; the standard error falls like 1/√k. More attackers sharpen the estimate of the distribution but do not change the distribution of one attacker’s score.</p>`;
+return h;}
+
+let selI=2;
+function drawHists(key){
+if(!results)return;
+const rad=key==='R',p=results.p,res=rad?results.resR:results.resB,mo=model(rad,p),sd=Math.sqrt(mo.s2),i=selI,n=NS[i],S=res.S[i],mu=mo.mu,sn=Math.sqrt(n*mo.s2);
+const box=(title,svg,cap)=>`<div><b>${title}</b>${svg}<p>${cap}</p></div>`;
+const z=rad?S.map(v=>v/Math.sqrt(n)):S.map(v=>(v-n*p)/sn);
+const out=box('1. Total score S<sub>n</sub>',histSvg(S,mu*n-4*sn,mu*n+4*sn,30,null,mu*n),`Dashed line: average (${f(mu*n,rad?0:1)}). About 95% of attackers end within ${f(2*sn,1)} of it. This spread grows when n grows.`)
++box('2. Average score S<sub>n</sub>/n',histSvg(S.map(v=>v/n),mu-0.8,mu+0.8,32,null,mu),`Dashed line: ${f(mu,2)}. About 95% end within ${f(2*sd/Math.sqrt(n),3)} of it. This spread shrinks when n grows.`)
++box(rad?'3. Normalised score S<sub>n</sub>/√n':'3. Normalised score (centred first)',histSvg(z,-4,4,30,phi,0),rad?'Orange curve: the standard bell curve. The bars follow it more closely as n grows: the Central Limit Theorem.':'Bernoulli scores are shifted by p√n, so the sum is centred first, (S<sub>n</sub> − np)/√(np(1 − p)). Orange curve: the standard bell curve.');
+$('hist'+key).innerHTML=`<p class="note">System size n = ${fn(n)}.${rad&&n<=100?' For small n the bars are uneven because the total can only take certain values.':''}</p><div class="grid3">${out}</div>`;}
+document.querySelectorAll('#nbtns button').forEach(b=>b.onclick=()=>{selI=+b.dataset.i;document.querySelectorAll('#nbtns button').forEach(x=>x.classList.toggle('sel',x===b));drawHists('B');drawHists('R');});
+async function run(){
+const p=Math.min(0.99,Math.max(0.01,+$('p').value||0.3)),m=Math.min(10000,Math.max(200,Math.round(+$('m').value||2000))),eps=Math.min(0.5,Math.max(0.005,+$('eps').value||0.05)),seed=Math.round(+$('seed').value||1);
+$('status').textContent='Simulating '+fn(m)+' attackers × 10,000 systems for each model…';await yld();
+const t0=performance.now();
+const resB=simulate(p,false,m,NS,mulberry32(seed)),resR=simulate(0.5,true,m,NS,mulberry32(seed+1));
+results={p,m,eps,resB,resR};
+$('B').innerHTML=renderModel('B','Bernoulli model',false,p,resB,eps,m);
+$('R').innerHTML=renderModel('R','Rademacher model (symmetric, zero mean)',true,p,resR,eps,m);
+$('E').innerHTML=renderEffects(p,m,resB);drawHists('B');drawHists('R');
+$('status').textContent='Done in '+((performance.now()-t0)/1000).toFixed(1)+' s.';}
+$('run').onclick=run;
+
+run();
+</script>
+</body>
+</html>
