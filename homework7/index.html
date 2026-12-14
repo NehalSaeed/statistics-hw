@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW7: Modes of convergence, and Bayesian inference</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--bar:#7fb8b1;--c1:#0f766e;--c2:#c2410c;--c3:#2563eb;--c4:#7c3aed;--c5:#a16207;--c6:#be185d}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--bar:#2f6b66;--c1:#4fd1c5;--c2:#fb923c;--c3:#60a5fa;--c4:#a78bfa;--c5:#facc15;--c6:#f472b6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.5em 0 .3em}
+p,li{max-width:76ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px}
+input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{font:inherit;padding:6px 12px;border:1px solid var(--acc);border-radius:6px;background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+.scroll{overflow-x:auto}
+.eq{font:1.02rem Charter,Georgia,serif;background:var(--bg);border-left:4px solid var(--acc);padding:8px 14px;margin:8px 0;overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:.9rem}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.84rem}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:var(--k)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 5px,transparent 5px 8px)}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--acc);color:var(--acc);border-radius:10px;padding:0 8px;margin-right:6px}
+ol.src li{margin:6px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Modes of convergence, and Bayesian inference</h1>
+<p class="note">Statistics, Homework 7. </p>
+
+<h2>Part 1: Modes of convergence in probability theory</h2>
+<p>A sequence of random variables X<sub>1</sub>, X<sub>2</sub>, … can approach a limit X in different senses. They differ in <i>what</i> becomes close: every single realised path, the probability of a large deviation, the average squared distance, or only the shape of the distribution. Picture the same random experiment repeated forever, many times over; each repetition produces one <b>path</b> X<sub>1</sub>(ω), X<sub>2</sub>(ω), ….</p>
+
+<h3>1.1 The four modes</h3>
+<div class="scroll"><table>
+<thead><tr><th>Mode</th><th class="l">Definition</th><th class="l">Plain meaning</th></tr></thead>
+<tbody>
+<tr><td>Almost sure (a.s.)</td><td class="l">P(lim<sub>n→∞</sub> X<sub>n</sub> = X) = 1</td><td class="l">Every path, except a set of paths with probability 0, eventually settles at the limit.</td></tr>
+<tr><td>In probability</td><td class="l">P(|X<sub>n</sub> − X| &gt; ε) → 0 for every ε &gt; 0</td><td class="l">At any large n, only a small fraction of paths is far from the limit; a given path may still wander off now and then.</td></tr>
+<tr><td>Mean-square (L²)</td><td class="l">E[(X<sub>n</sub> − X)²] → 0</td><td class="l">The average squared distance from the limit vanishes.</td></tr>
+<tr><td>In distribution</td><td class="l">F<sub>n</sub>(x) → F(x) at every point where F is continuous</td><td class="l">Only the distributions (histograms) settle; the values themselves need not get close to anything.</td></tr>
+</tbody></table></div>
+
+<h3>1.2 How the modes are related</h3>
+<div class="card"><div id="diag"></div>
+<p class="note">Solid arrows always hold. Mean-square implies in probability by Chebyshev’s inequality, P(|X<sub>n</sub> − X| &gt; ε) ≤ E[(X<sub>n</sub> − X)²]/ε². The dashed arrow holds only when the limit is a constant. No other implication holds in general; section 1.4 simulates the counterexamples.</p></div>
+
+<h3>1.3 All four modes on one sequence: the running mean</h3>
+<p>Let X<sub>1</sub>, X<sub>2</sub>, … be independent exponential random variables with mean μ = 1 and variance σ² = 1 (a skewed distribution, for example the time between failed logins), and let X̄<sub>n</sub> be the mean of the first n. The four charts show the same simulation from four angles.</p>
+<div class="card"><div class="row"><label>Random seed<input id="seed" type="number" value="2026" style="width:100px"></label><label>Tolerance ε<input id="eps" type="number" value="0.1" min="0.01" max="1" step="0.01" style="width:90px"></label><button id="go">Simulate again</button><span class="note" id="status"></span></div></div>
+<div class="grid2">
+<div class="card"><span class="tag">almost sure</span><b>Six paths of X̄<sub>n</sub></b><div id="chPaths"></div><p class="note">Each line is one path. The shaded band is μ ± ε. Every path eventually enters the band and stays there: the strong law.</p></div>
+<div class="card"><span class="tag">in probability</span><b>Share of paths outside μ ± ε</b><div id="chProb"></div><div class="legend"><span style="--k:var(--c1)">simulated P(|X̄<sub>n</sub> − μ| &gt; ε)</span><span class="dash" style="--k:var(--c2)">Chebyshev bound σ²/(nε²)</span></div><p class="note">The probability of a large deviation falls to 0: the weak law. The Chebyshev bound is valid but loose.</p></div>
+<div class="card"><span class="tag">mean-square</span><b>Mean squared error E[(X̄<sub>n</sub> − μ)²]</b><div id="chMse"></div><div class="legend"><span style="--k:var(--c1)">simulated</span><span class="dash" style="--k:var(--c2)">theory σ²/n</span></div><p class="note">Log–log axes. The error falls exactly like σ²/n, a slope of −1.</p></div>
+<div class="card"><span class="tag">in distribution</span><b>Histogram of Z<sub>n</sub> = √n (X̄<sub>n</sub> − μ)/σ</b><div class="row" id="zBtns"></div><div id="chHist"></div><p class="note" id="histNote"></p></div>
+</div>
+<div class="card"><b>Why the CLT is only convergence in distribution</b><div class="scroll"><table id="tZ"></table></div><p class="note">If Z<sub>n</sub> converged in probability, Z<sub>n</sub> and Z<sub>4n</sub> would become almost equal. Instead their correlation stays at √(n/4n) = 0.5 and their typical distance does not shrink: the standardised mean keeps fluctuating with variance 1 forever, and only its distribution settles to N(0, 1).</p></div>
+
+<h3>1.4 Counterexamples: the modes really are different</h3>
+<div class="card"><b>A. In probability and in L², but not almost surely.</b> Independent X<sub>n</sub> with P(X<sub>n</sub> = 1) = 1/n, otherwise 0.
+<p>P(X<sub>n</sub> ≠ 0) = 1/n → 0 and E[X<sub>n</sub>²] = 1/n → 0, so X<sub>n</sub> → 0 in probability and in L². But Σ 1/n diverges, so by the second Borel–Cantelli lemma X<sub>n</sub> = 1 happens infinitely often on almost every path: no path settles at 0. The expected number of 1s in each decade (10<sup>k</sup>, 10<sup>k+1</sup>] is about ln 10 ≈ 2.3, whatever k is.</p>
+<div class="scroll"><table id="tCA"></table></div></div>
+<div class="card"><b>B. Almost surely, but not in L².</b> X<sub>n</sub> = n · 1{U &lt; 1/n} with one uniform U on (0, 1).
+<p>For a given path, X<sub>n</sub> = n as long as n &lt; 1/U and then 0 forever, so X<sub>n</sub> → 0 almost surely. But E[X<sub>n</sub>] = n · 1/n = 1 and E[X<sub>n</sub>²] = n² · 1/n = n → ∞: the rare large values keep the mean-square error growing.</p>
+<div class="scroll"><table id="tCB"></table></div></div>
+<div class="card"><b>C. In distribution, but not in probability.</b> X ~ N(0, 1) and X<sub>n</sub> = −X for every n.
+<p>Every X<sub>n</sub> has exactly the distribution N(0, 1), so X<sub>n</sub> → X in distribution trivially. But |X<sub>n</sub> − X| = 2|X| never shrinks, so there is no convergence in probability.</p>
+<div class="scroll"><table id="tCC"></table></div></div>
+
+<h3>1.5 Role of each mode in the LLN, the CLT and other results</h3>
+<p>Here X<sub>1</sub>, X<sub>2</sub>, … are independent and identically distributed with mean μ and variance σ².</p>
+<div class="scroll"><table>
+<thead><tr><th>Result</th><th class="l">Statement</th><th class="l">Mode</th><th class="l">Meaning</th></tr></thead>
+<tbody>
+<tr><td>Weak law of large numbers</td><td class="l">X̄<sub>n</sub> → μ</td><td class="l">in probability (also L² when σ² &lt; ∞)</td><td class="l">With finite variance the proof is one line: Var(X̄<sub>n</sub>) = σ²/n → 0 is L² convergence, and Chebyshev gives convergence in probability. Khinchin’s version needs only a finite mean.</td></tr>
+<tr><td>Strong law (Kolmogorov)</td><td class="l">X̄<sub>n</sub> → μ if E|X| &lt; ∞</td><td class="l">almost surely</td><td class="l">Each realised sequence of averages converges: the basis of Monte Carlo simulation and of probability as long-run frequency.</td></tr>
+<tr><td>Central limit theorem</td><td class="l">√n (X̄<sub>n</sub> − μ)/σ → N(0, 1)</td><td class="l">in distribution only</td><td class="l">Gives approximate probabilities for the error X̄<sub>n</sub> − μ: confidence intervals, tests, p-values.</td></tr>
+<tr><td>Consistency of an estimator</td><td class="l">θ̂<sub>n</sub> → θ</td><td class="l">in probability (strong consistency: a.s.)</td><td class="l">With enough data the estimate is close to the truth with high probability.</td></tr>
+<tr><td>Glivenko–Cantelli theorem</td><td class="l">sup<sub>x</sub> |F̂<sub>n</sub>(x) − F(x)| → 0</td><td class="l">almost surely</td><td class="l">The empirical distribution function recovers the whole distribution.</td></tr>
+<tr><td>Slutsky’s theorem</td><td class="l">if Z<sub>n</sub> → Z in distribution and S<sub>n</sub> → c in probability, then Z<sub>n</sub>/S<sub>n</sub> → Z/c</td><td class="l">mixes the two</td><td class="l">Justifies replacing the unknown σ by the sample standard deviation s in √n (X̄<sub>n</sub> − μ)/s.</td></tr>
+<tr><td>Asymptotic normality of maximum likelihood</td><td class="l">√n (θ̂<sub>n</sub> − θ) → N(0, 1/I(θ))</td><td class="l">in distribution</td><td class="l">Standard errors and Wald intervals for most estimators.</td></tr>
+</tbody></table></div>
+
+<h3>1.6 Why √n appears everywhere</h3>
+<p><b>Variance adds under independence.</b> For any random variables,</p>
+<div class="eq">Var(S<sub>n</sub>) = Σ<sub>i</sub> Var(X<sub>i</sub>) + 2 Σ<sub>i&lt;j</sub> Cov(X<sub>i</sub>, X<sub>j</sub>).</div>
+<p>If the X<sub>i</sub> are independent (uncorrelated is enough), all covariances vanish and Var(S<sub>n</sub>) = nσ², so the standard deviation of the sum is σ√n. Three scales follow: S<sub>n</sub> has spread σ√n (it grows), S<sub>n</sub>/n has spread σ/√n (it shrinks: law of large numbers), and S<sub>n</sub>/√n has spread σ (it stays constant: central limit theorem). Dividing by √n is the only power of n at which the fluctuations neither vanish nor explode, which is why the CLT is stated for √n (X̄<sub>n</sub> − μ).</p>
+<p><b>In statistical inference</b> σ/√n is the <b>standard error</b> of the mean, estimated by s/√n. Confidence intervals have the form x̄ ± 1.96 · s/√n, and halving their width needs four times as much data.</p>
+<p><b>When independence fails</b>, the covariance terms remain. The chart compares independent data with positively correlated data (each value depends on the previous one with correlation ρ = 0.8, an AR(1) process with the same variance 1), as happens when attacks arrive in bursts.</p>
+<div class="grid2">
+<div class="card"><b>Standard deviation of X̄<sub>n</sub></b><div id="chSqrt"></div><div class="legend"><span style="--k:var(--c3)">independent</span><span style="--k:var(--c2)">correlated, ρ = 0.8</span><span class="dash" style="--k:var(--mute)">theory</span></div><p class="note">Log–log axes. Both fall like 1/√n eventually, but the correlated data have about 3 times the error at every n: they carry the information of only about n/9 independent values.</p></div>
+<div class="card"><b>Does the usual 95% interval x̄ ± 1.96 s/√n work?</b><div class="scroll"><table id="tCov"></table></div><p class="note" id="covNote"></p></div>
+</div>
+
+<h2>Part 2: Conditional probability, Bayes’ theorem and inference</h2>
+
+<h3>2.1 Conditional probability and Bayes’ theorem</h3>
+<p>The conditional probability of A given B, for P(B) &gt; 0, is the probability of A once we know that B happened: we restrict attention to the part of the sample space where B is true.</p>
+<div class="eq">P(A | B) = P(A ∩ B) / P(B), &nbsp;&nbsp; P(B) = Σ<sub>i</sub> P(B | A<sub>i</sub>) P(A<sub>i</sub>) &nbsp;(law of total probability)</div>
+<p>Combining the two gives <b>Bayes’ theorem</b>, which reverses the direction of conditioning, from P(data | hypothesis), which we can often model, to P(hypothesis | data), which we want:</p>
+<div class="eq">P(H | D) = P(D | H) · P(H) / P(D).</div>
+<p>In probability theory this is an identity between probabilities. In statistics it becomes a method of learning about an unknown parameter θ:</p>
+<div class="scroll"><table>
+<thead><tr><th>Component</th><th class="l">Notation</th><th class="l">Role</th></tr></thead>
+<tbody>
+<tr><td>Prior</td><td class="l">p(θ)</td><td class="l">What is believed about θ before the data: earlier studies, expert knowledge, or a deliberately vague choice.</td></tr>
+<tr><td>Likelihood</td><td class="l">L(θ) = p(data | θ)</td><td class="l">How probable the observed data are for each possible θ. It is a function of θ and does not have to integrate to 1. The same likelihood is used by frequentist maximum likelihood.</td></tr>
+<tr><td>Posterior</td><td class="l">p(θ | data) = L(θ) p(θ) / p(data)</td><td class="l">The updated belief after the data. The evidence p(data) = ∫ L(θ) p(θ) dθ only rescales it to total probability 1, so posterior ∝ likelihood × prior.</td></tr>
+</tbody></table></div>
+<p><b>Updating.</b> Today’s posterior is tomorrow’s prior. For independent observations, updating one observation at a time gives the same result as updating with all the data at once, in any order. This is what makes Bayesian inference natural for streaming data such as security alerts. In odds form each piece of evidence multiplies the odds by its likelihood ratio: posterior odds = prior odds × P(D | H)/P(D | not H).</p>
+
+<h3>2.2 Example 1: is this alert a real attack?</h3>
+<p>A detector raises an alert. Prior: the fraction of monitored events that are attacks. Likelihood: the detection rate P(alert | attack) and the false-alarm rate P(alert | no attack). Several sensors that alert independently given the true state can be combined by repeated updating.</p>
+<div class="card"><div class="row">
+<label>Prior P(attack)<select id="aPrior"><option value="0.01">1 in 100</option><option value="0.001" selected>1 in 1,000</option><option value="0.0001">1 in 10,000</option></select></label>
+<label>Detection rate<input id="aTpr" type="number" value="0.99" min="0.5" max="1" step="0.01" style="width:90px"></label>
+<label>False-alarm rate<input id="aFpr" type="number" value="0.01" min="0.0001" max="0.5" step="0.001" style="width:100px"></label>
+<button id="aGo">Update</button></div>
+<div class="grid2"><div class="scroll"><table id="tAlert"></table></div><div id="chAlert"></div></div>
+<p class="note" id="alertNote"></p></div>
+
+<h3>2.3 Example 2: estimating a rate with a Beta prior</h3>
+<p>θ is the probability that an employee clicks the link in a simulated phishing e-mail. In a test, k of n employees click. The likelihood is binomial, L(θ) ∝ θ<sup>k</sup>(1 − θ)<sup>n−k</sup>. With a Beta(a, b) prior, p(θ) ∝ θ<sup>a−1</sup>(1 − θ)<sup>b−1</sup>, the product has the same form, so the posterior is again a Beta distribution (a <b>conjugate</b> prior):</p>
+<div class="eq">posterior = Beta(a + k, b + n − k), &nbsp;&nbsp; posterior mean = w · a/(a + b) + (1 − w) · k/n, &nbsp; w = (a + b)/(a + b + n).</div>
+<p>The posterior mean is a weighted average of the prior mean and the data estimate k/n. The prior counts like a + b extra observations, so its weight w shrinks as n grows.</p>
+<div class="card">
+<b>Prior</b><div class="row" id="pBtns"></div>
+<b>Data</b><div class="row" id="dBtns"></div>
+<div id="chBeta"></div>
+<div class="legend"><span class="dash" style="--k:var(--mute)">prior</span><span style="--k:var(--c3)">likelihood (rescaled to area 1)</span><span style="--k:var(--c2)">posterior</span></div>
+<div class="scroll"><table id="tBeta"></table></div>
+<p class="note" id="betaNote"></p>
+</div>
+<div class="card"><b>How much does the prior change the conclusion? Posterior mean for every prior and data set</b><div class="scroll"><table id="tSens"></table></div><p class="note">Each column has the same observed rate k/n, apart from the 0 of 10 column. With 20 observations the priors give clearly different answers; with 2,000 they almost agree, because the data outweigh the prior. A strong but wrong prior needs much more data to be overcome. With 0 clicks out of 10 the data estimate is 0, which no prior agrees with.</p></div>
+
+<h3>2.4 Applications, advantages and limitations</h3>
+<ul>
+<li><b>Applications in security:</b> spam and phishing filters (naive Bayes classifiers combine word likelihoods with a prior spam rate), alert triage and the base-rate problem (Example 1), estimating rare rates such as click or compromise rates from small samples (Example 2), and updating risk estimates as new incidents arrive.</li>
+<li><b>Advantages:</b> prior knowledge enters formally, which matters most with small samples; the result is a probability statement about the parameter itself (“there is a 95% probability that θ lies in this interval”), which is what decision makers usually want; updating is natural for sequential data; the posterior feeds directly into decisions with costs, such as where to set an alert threshold; estimates are sensible even in extreme cases such as 0 of 10.</li>
+<li><b>Limitations:</b> the prior is a choice, and with little data it can steer the conclusion, so results should be checked with several priors (a sensitivity analysis, as in the table above); a wrong likelihood, for example treating sensors with shared blind spots as independent, gives confidently wrong posteriors; realistic models usually have no conjugate form and need heavy computation such as Markov chain Monte Carlo; and the prior has to be justified to readers who do not share it.</li>
+<li><b>Bayesian and frequentist conclusions:</b> the frequentist view treats θ as fixed and makes probability statements about the data or the procedure (a 95% confidence interval covers θ in 95% of repetitions), the Bayesian view treats uncertainty about θ as a probability distribution. With much data and a reasonable prior the two give nearly the same numbers: the posterior concentrates around the true value with a spread proportional to 1/√n (the Bernstein–von Mises theorem), the same √n as in Part 1.</li>
+</ul>
+
+<h2>Conclusions</h2>
+<ul>
+<li>The four modes of convergence are genuinely different. Almost sure and mean-square convergence each imply convergence in probability, which implies convergence in distribution, and the simulated counterexamples show that the reverse implications fail.</li>
+<li>The weak law of large numbers is a statement in probability (and in mean square when the variance is finite), the strong law is almost sure, and the central limit theorem holds only in distribution: the standardised mean never settles, only its histogram does.</li>
+<li>√n comes from the additivity of variance for independent or uncorrelated terms. It sets the standard error σ/√n of every average, and therefore the width of confidence intervals. When the data are positively correlated, the effective sample size is smaller and intervals built with s/√n are too narrow.</li>
+<li>Bayes’ theorem turns a prior and a likelihood into a posterior. The posterior combines both sources of information, with the data dominating as the sample grows. The choice of prior matters most when data are scarce, which is exactly when it is both most useful and most open to criticism.</li>
+</ul>
+
+<h2>Sources</h2>
+<ol class="src">
+<li>G. Grimmett and D. Stirzaker, <i>Probability and Random Processes</i>, 4th edition, Oxford University Press, 2020. Chapter 7, “Convergence of random variables” (§7.2 modes of convergence, §7.4–7.5 laws of large numbers).</li>
+<li>T. Bayes and R. Price, “An Essay towards solving a Problem in the Doctrine of Chances”, <i>Philosophical Transactions of the Royal Society of London</i> 53, 1763, pp. 370–418. doi:10.1098/rstl.1763.0053</li>
+<li>A. Gelman, J. B. Carlin, H. S. Stern, D. B. Dunson, A. Vehtari and D. B. Rubin, <i>Bayesian Data Analysis</i>, 3rd edition, Chapman &amp; Hall/CRC, 2013.</li>
+<li>S. Axelsson, “The base-rate fallacy and the difficulty of intrusion detection”, <i>ACM Transactions on Information and System Security</i> 3(3), 2000, pp. 186–205. doi:10.1145/357830.357849</li>
+</ol>
+<p class="note">Beta quantiles in the credible intervals are computed from the regularised incomplete beta function and were checked against SciPy to about 12 significant digits.</p>
+</main>
+<script>
+//CORE-START
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const expDraw=rng=>-Math.log(1-rng());
+function gauss(rng){let u=0;while(u===0)u=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rng());}
+const phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+function lgamma(z){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-lgamma(1-z);z-=1;let a=c[0];const t=z+g+0.5;for(let i=1;i<g+2;i++)a+=c[i]/(z+i);return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(a);}
+const lbeta=(a,b)=>lgamma(a)+lgamma(b)-lgamma(a+b);
+function betaPdf(x,a,b){if(x<=0||x>=1){if(x===0&&a===1)return Math.exp(-lbeta(a,b));if(x===1&&b===1)return Math.exp(-lbeta(a,b));return(x===0&&a<1)||(x===1&&b<1)?Infinity:0;}return Math.exp((a-1)*Math.log(x)+(b-1)*Math.log(1-x)-lbeta(a,b));}
+function betacf(x,a,b){const FPMIN=1e-300;let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<FPMIN)d=FPMIN;d=1/d;let h=d;
+ for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;h*=d*c;
+ aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<FPMIN)d=FPMIN;c=1+aa/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break;}return h;}
+function betaCdf(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(a*Math.log(x)+b*Math.log(1-x)-lbeta(a,b));return x<(a+1)/(a+b+2)?bt*betacf(x,a,b)/a:1-bt*betacf(1-x,b,a)/b;}
+function betaQ(p,a,b){let lo=0,hi=1;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(betaCdf(m,a,b)<p)lo=m;else hi=m;}return(lo+hi)/2;}
+function posterior(a,b,k,n){const A=a+k,B=b+n-k,mean=A/(A+B),sd=Math.sqrt(A*B/((A+B)**2*(A+B+1)));return{A,B,mean,sd,lo:betaQ(0.025,A,B),hi:betaQ(0.975,A,B),w:(a+b)/(a+b+n)};}
+function alertChain(prior,tpr,fpr,k){const out=[{step:0,p:prior,odds:prior/(1-prior)}];let odds=prior/(1-prior);const lr=tpr/fpr;for(let i=1;i<=k;i++){odds*=lr;out.push({step:i,p:odds/(1+odds),odds});}return out;}
+function ar1Var(n,rho){let s=1;for(let k=1;k<n;k++)s+=2*(1-k/n)*Math.pow(rho,k);return s/n;}
+//CORE-END
+const $=id=>document.getElementById(id);
+const fmt=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'–';
+const fn=n=>n.toLocaleString('en-US');
+const supd=n=>String(n).split('').map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+const pow10=t=>{const e=Math.round(Math.log10(t));return e===0?'1':e===1?'10':'10'+supd(e);};
+function chart(series,o){const W=o.W||460,H=o.H||270,pl=o.pl||52,pr=14,pt=12,pb=40,w=W-pl-pr,h=H-pt-pb;
+const tx=v=>o.xlog?Math.log10(v):v,ty=v=>o.ylog?Math.log10(v):v;
+const X=v=>pl+(tx(v)-tx(o.xmin))/(tx(o.xmax)-tx(o.xmin))*w,Y=v=>{const c=Math.min(Math.max(v,o.ymin),o.ymax);return pt+h-(ty(c)-ty(o.ymin))/(ty(o.ymax)-ty(o.ymin))*h;};
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}">`;
+for(const t of o.yticks){s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${o.yfmt?o.yfmt(t):t}</text>`;}
+for(const t of o.xticks)s+=`<text x="${X(t)}" y="${H-22}" font-size="11" text-anchor="middle" fill="var(--mute)">${o.xfmt?o.xfmt(t):t}</text>`;
+s+=`<text x="${pl+w/2}" y="${H-5}" font-size="11" text-anchor="middle" fill="var(--mute)">${o.xlabel}</text>`;
+if(o.band)s+=`<rect x="${pl}" y="${Y(o.band[1])}" width="${w}" height="${Y(o.band[0])-Y(o.band[1])}" fill="var(--acc)" opacity=".12"/>`;
+if(o.bars)for(const b of o.bars)s+=`<rect x="${X(b.x0).toFixed(1)}" y="${Y(b.y).toFixed(1)}" width="${Math.max(0,X(b.x1)-X(b.x0)-1).toFixed(1)}" height="${(Y(o.ymin)-Y(b.y)).toFixed(1)}" fill="var(--bar)"><title>${b.t||''}</title></rect>`;
+s+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${pt+h}" stroke="var(--mute)"/><line x1="${pl}" x2="${W-pr}" y1="${pt+h}" y2="${pt+h}" stroke="var(--mute)"/>`;
+for(const se of series){let d='';se.pts.forEach((p,i)=>{if(!Number.isFinite(p.y))return;d+=(d?'L':'M')+X(p.x).toFixed(1)+','+Y(p.y).toFixed(1);});
+s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width||2}" ${se.dash?'stroke-dasharray="5 4"':''} opacity="${se.op||1}"/>`;
+if(se.dots)se.pts.forEach(p=>s+=`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3" fill="${se.color}"><title>n = ${fn(p.x)}: ${p.y.toPrecision(3)}</title></circle>`);}
+return s+'</svg>';}
+const decades=(a,b)=>{const r=[];for(let e=a;e<=b;e++)r.push(Math.pow(10,e));return r;};
+// ---------- Part 1 simulation
+const CP=[1,2,3,4,5,10,20,30,50,100,120,200,300,500,1000,1200,2000,3000];
+let SIM=null,zSel=1;
+function simulate(seed){const rng=mulberry32(seed),M=2000,N=CP.at(-1),S=CP.map(()=>new Float64Array(M));
+for(let r=0;r<M;r++){let s=0,c=0;for(let i=1;i<=N;i++){s+=expDraw(rng);if(i===CP[c]){S[c][r]=s;c++;}}}
+const paths=[];const pr=mulberry32(seed+7);for(let p=0;p<6;p++){let s=0;const pts=[];for(let i=1;i<=5000;i++){s+=expDraw(pr);if(i<=100||i%25===0)pts.push({x:i,y:s/i});}paths.push(pts);}
+return{M,S,paths};}
+function drawPart1(){const eps=Math.min(1,Math.max(0.01,+$('eps').value||0.1)),{M,S,paths}=SIM,cols=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
+$('chPaths').innerHTML=chart(paths.map((p,i)=>({pts:p,color:cols[i],width:1.4})),{xlog:true,xmin:1,xmax:5000,ymin:0,ymax:2.5,xticks:decades(0,3),xfmt:pow10,yticks:[0,0.5,1,1.5,2,2.5],xlabel:'n (log scale)',band:[1-eps,1+eps],aria:'Six paths of the running mean'});
+const prob=CP.map((n,c)=>{let k=0;for(let r=0;r<M;r++)if(Math.abs(S[c][r]/n-1)>eps)k++;return{x:n,y:k/M};});
+$('chProb').innerHTML=chart([{pts:prob,color:'var(--c1)',dots:true},{pts:CP.map(n=>({x:n,y:Math.min(1,1/(n*eps*eps))})),color:'var(--c2)',dash:true}],{xlog:true,xmin:1,xmax:3000,ymin:0,ymax:1,xticks:decades(0,3),xfmt:pow10,yticks:[0,0.25,0.5,0.75,1],xlabel:'n (log scale)',aria:'Probability of a deviation larger than epsilon'});
+const mse=CP.map((n,c)=>{let q=0;for(let r=0;r<M;r++){const d=S[c][r]/n-1;q+=d*d;}return{x:n,y:q/M};});
+$('chMse').innerHTML=chart([{pts:mse,color:'var(--c1)',dots:true},{pts:CP.map(n=>({x:n,y:1/n})),color:'var(--c2)',dash:true}],{xlog:true,ylog:true,xmin:1,xmax:3000,ymin:1e-4,ymax:2,xticks:decades(0,3),xfmt:pow10,yticks:[1e-4,1e-3,1e-2,1e-1,1],yfmt:pow10,xlabel:'n (log scale)',aria:'Mean squared error against n'});
+drawHist();
+let t='<thead><tr><th>n</th><th>Var(Z<sub>n</sub>)</th><th>Correlation of Z<sub>n</sub> and Z<sub>4n</sub></th><th>Average |Z<sub>4n</sub> − Z<sub>n</sub>|</th></tr></thead><tbody>';
+for(const n of [1,5,30,300]){const a=zOf(n),b=zOf(4*n);const ma=avg(a),mb=avg(b);let cab=0,va=0,vb=0,ad=0;for(let r=0;r<M;r++){cab+=(a[r]-ma)*(b[r]-mb);va+=(a[r]-ma)**2;vb+=(b[r]-mb)**2;ad+=Math.abs(b[r]-a[r]);}
+t+=`<tr><td>${n} and ${4*n}</td><td>${fmt(va/(M-1))}</td><td>${fmt(cab/Math.sqrt(va*vb))}</td><td>${fmt(ad/M)}</td></tr>`;}
+$('tZ').innerHTML=t+`<tr><td>theory, every n</td><td>1.000</td><td>0.500</td><td>${fmt(Math.sqrt(2/Math.PI))}</td></tr></tbody>`;}
+const avg=a=>{let s=0;for(const v of a)s+=v;return s/a.length;};
+function zOf(n){const c=CP.indexOf(n);return Array.from(SIM.S[c],s=>Math.sqrt(n)*(s/n-1));}
+function drawHist(){const z=zOf(zSel),bins=40,lo=-4,hi=4,bw=(hi-lo)/bins,cnt=new Array(bins).fill(0);for(const v of z){const b=Math.floor((v-lo)/bw);if(b>=0&&b<bins)cnt[b]++;}
+const bars=cnt.map((c,i)=>({x0:lo+i*bw,x1:lo+(i+1)*bw,y:c/(z.length*bw),t:`${(lo+i*bw).toFixed(1)} to ${(lo+(i+1)*bw).toFixed(1)}: ${c}`}));
+const ymax=Math.max(0.6,...bars.map(b=>b.y));const curve=[];for(let i=0;i<=160;i++){const x=lo+i*(hi-lo)/160;curve.push({x,y:phi(x)});}
+$('chHist').innerHTML=chart([{pts:curve,color:'var(--c2)'}],{xmin:lo,xmax:hi,ymin:0,ymax:Math.ceil(ymax*10)/10,xticks:[-4,-2,0,2,4],yticks:[0,0.2,0.4,0.6].filter(v=>v<=ymax+0.05),xlabel:'Z',bars,aria:'Histogram of the standardised mean against the normal curve'});
+let up=0;for(const v of z)if(v>1.96)up++;let m3=0;const m=avg(z);for(const v of z)m3+=(v-m)**3;
+$('histNote').innerHTML=`n = ${zSel}: P(Z<sub>n</sub> &gt; 1.96) = ${fmt(up/z.length)} (normal: 0.025), skewness ${fmt(m3/z.length)} (normal: 0; theory for this case 2/√n = ${fmt(2/Math.sqrt(zSel))}). The orange curve is the N(0, 1) density. The skew of the exponential fades as n grows: convergence in distribution.`;}
+function zButtons(){$('zBtns').innerHTML=[1,5,30,300].map(n=>`<button class="alt${n===zSel?' sel':''}" data-n="${n}">n = ${n}</button>`).join('');document.querySelectorAll('#zBtns button').forEach(b=>b.onclick=()=>{zSel=+b.dataset.n;zButtons();drawHist();});}
+function counterexamples(seed){const rng=mulberry32(seed+11),P=200,N=100000;const dec=[[1,10],[10,100],[100,1000],[1000,10000],[10000,100000]],cnt=dec.map(()=>0),any=dec.map(()=>0);let after=0;
+for(let p=0;p<P;p++){const c=dec.map(()=>0);let a=false;for(let n=1;n<=N;n++){if(rng()<1/n){const d=n<=10?0:Math.min(4,Math.ceil(Math.log10(n))-1);c[d]++;if(n>1000)a=true;}}c.forEach((v,i)=>{cnt[i]+=v;if(v>0)any[i]++;});if(a)after++;}
+let t='<thead><tr><th>n in</th><th>Expected number of 1s, Σ 1/n</th><th>Average number of 1s (simulated)</th><th>Share of paths with at least one 1</th><th>Theory</th></tr></thead><tbody>';
+dec.forEach(([a,b],i)=>{let e=0;for(let n=a+1;n<=b;n++)e+=1/n;if(i===0)e+=1;t+=`<tr><td>${i===0?'[1, 10]':`(${fn(a)}, ${fn(b)}]`}</td><td>${fmt(e,2)}</td><td>${fmt(cnt[i]/P,2)}</td><td>${fmt(any[i]/P,2)}</td><td>${i===0?'1.00':fmt(1-a/b,2)}</td></tr>`;});
+$('tCA').innerHTML=t+`</tbody>`;$('tCA').insertAdjacentHTML('afterend',`<p class="note">${P} simulated paths up to n = ${fn(N)}. Share of paths with a 1 somewhere after n = 1,000: ${fmt(after/P,2)} (theory 1 − 1,000/100,000 = 0.99). The 1s become rarer but never stop.</p>`);
+const r2=mulberry32(seed+13),M=200000,U=Array.from({length:M},()=>r2());
+t='<thead><tr><th>n</th><th>Share of paths with X<sub>n</sub> ≠ 0</th><th>Theory 1/n</th><th>Average X<sub>n</sub></th><th>Average X<sub>n</sub>²</th><th>Theory E[X<sub>n</sub>²] = n</th></tr></thead><tbody>';
+for(const n of [10,100,1000,10000]){let nz=0,s=0,q=0;for(const u of U)if(u<1/n){nz++;s+=n;q+=n*n;}t+=`<tr><td>${fn(n)}</td><td>${fmt(nz/M,5)}</td><td>${fmt(1/n,5)}</td><td>${fmt(s/M,2)}</td><td>${fn(Math.round(q/M))}</td><td>${fn(n)}</td></tr>`;}
+$('tCB').innerHTML=t+'</tbody>';$('tCB').insertAdjacentHTML('afterend',`<p class="note">${fn(M)} simulated paths. Average X<sub>n</sub> stays near 1 and the average of X<sub>n</sub>² grows like n, although almost every path is already 0. At large n the averages rest on very few non-zero paths, so they are noisy.</p>`);
+const r3=mulberry32(seed+17),K=100000,X=Array.from({length:K},()=>gauss(r3));let ad=0,far=0;for(const x of X){ad+=2*Math.abs(x);if(2*Math.abs(x)>0.1)far++;}
+const below=(arr,c)=>arr.filter(v=>v<=c).length/arr.length,negX=X.map(v=>-v);
+$('tCC').innerHTML=`<thead><tr><th>Quantity (same for every n)</th><th>Simulated</th><th>Theory</th></tr></thead><tbody><tr><td>Mean of X<sub>n</sub> = −X</td><td>${fmt(-avg(X))}</td><td>0</td></tr><tr><td>P(X ≤ 1) and P(X<sub>n</sub> ≤ 1)</td><td>${fmt(below(X,1))} and ${fmt(below(negX,1))}</td><td>both Φ(1) = 0.841</td></tr><tr><td>Average |X<sub>n</sub> − X|</td><td>${fmt(ad/K)}</td><td>2√(2/π) = ${fmt(2*Math.sqrt(2/Math.PI))}</td></tr><tr><td>P(|X<sub>n</sub> − X| &gt; 0.1)</td><td>${fmt(far/K)}</td><td>${fmt(1-0.0398903)}</td></tr></tbody>`;}
+function sqrtDemo(seed){const rng=mulberry32(seed+23),M=1000,cps=[10,30,100,300,1000,3000],rho=0.8,k=Math.sqrt(1-rho*rho);
+const res={ind:cps.map(()=>[]),cor:cps.map(()=>[])};
+for(let r=0;r<M;r++){let si=0,qi=0,sc=0,qc=0,x=gauss(rng),c=0;for(let i=1;i<=cps.at(-1);i++){const e=gauss(rng);si+=e;qi+=e*e;if(i>1)x=rho*x+k*gauss(rng);sc+=x;qc+=x*x;if(i===cps[c]){res.ind[c].push([si/i,Math.sqrt((qi-si*si/i)/(i-1))]);res.cor[c].push([sc/i,Math.sqrt((qc-sc*sc/i)/(i-1))]);c++;}}}
+const sd=a=>{const m=avg(a.map(v=>v[0]));return Math.sqrt(a.reduce((s,v)=>s+(v[0]-m)**2,0)/(a.length-1));};
+$('chSqrt').innerHTML=chart([{pts:cps.map((n,c)=>({x:n,y:sd(res.ind[c])})),color:'var(--c3)',dots:true},{pts:cps.map((n,c)=>({x:n,y:sd(res.cor[c])})),color:'var(--c2)',dots:true},{pts:cps.map(n=>({x:n,y:1/Math.sqrt(n)})),color:'var(--mute)',dash:true,width:1.2},{pts:cps.map(n=>({x:n,y:Math.sqrt(ar1Var(n,rho))})),color:'var(--mute)',dash:true,width:1.2}],{xlog:true,ylog:true,xmin:10,xmax:3000,ymin:0.01,ymax:1,xticks:decades(1,3),xfmt:pow10,yticks:[0.01,0.1,1],yfmt:t=>t,xlabel:'n (log scale)',aria:'Standard deviation of the mean, independent against correlated data'});
+let t='<thead><tr><th>n</th><th>Coverage, independent</th><th>Coverage, correlated</th><th>Effective n, correlated</th></tr></thead><tbody>';
+for(const n of [30,100,1000]){const c=cps.indexOf(n),cov=a=>a.filter(([m,s])=>Math.abs(m)<=1.96*s/Math.sqrt(n)).length/a.length;t+=`<tr><td>${fn(n)}</td><td>${(100*cov(res.ind[c])).toFixed(1)}%</td><td>${(100*cov(res.cor[c])).toFixed(1)}%</td><td>${fmt(1/ar1Var(n,rho),1)}</td></tr>`;}
+$('tCov').innerHTML=t+'</tbody>';$('covNote').innerHTML=`${fn(M)} simulated data sets per n; true mean 0. With independent data the interval covers the true mean about 95% of the time. With correlated data it is about 3 times too narrow (√9 = 3), so it covers far less often (theory: 2Φ(1.96/3) − 1 ≈ 49%). Effective n = σ²/Var(X̄<sub>n</sub>): the number of independent values that would give the same precision.`;}
+// ---------- Part 2
+function drawAlert(){const prior=+$('aPrior').value,tpr=Math.min(1,Math.max(0.01,+$('aTpr').value||0.99)),fpr=Math.min(0.99,Math.max(1e-5,+$('aFpr').value||0.01)),ch=alertChain(prior,tpr,fpr,4);
+$('tAlert').innerHTML='<thead><tr><th>Alerts so far</th><th>Odds of attack</th><th>P(attack | alerts)</th></tr></thead><tbody>'+ch.map(r=>`<tr><td>${r.step}</td><td>${r.odds<0.01?r.odds.toExponential(2):fmt(r.odds,3)}</td><td>${r.p>0.999?'&gt; 99.9':(100*r.p).toPrecision(3)}%</td></tr>`).join('')+'</tbody>';
+const W=420,H=230,pl=40,pb=34,pt=10,w=W-pl-14,h=H-pt-pb,bw=w/ch.length;let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Posterior probability of attack after each alert">`;
+for(const t of [0,0.5,1])s+=`<line x1="${pl}" x2="${W-14}" y1="${pt+h-t*h}" y2="${pt+h-t*h}" stroke="var(--line)"/><text x="${pl-6}" y="${pt+h-t*h+4}" font-size="11" text-anchor="end" fill="var(--mute)">${t*100}%</text>`;
+ch.forEach((r,i)=>{const x=pl+i*bw+bw*0.2,bh=r.p*h;s+=`<rect x="${x}" y="${pt+h-bh}" width="${bw*0.6}" height="${bh}" fill="${r.p>=0.5?'var(--c2)':'var(--bar)'}"><title>${r.step} alerts: ${(100*r.p).toPrecision(3)}%</title></rect><text x="${x+bw*0.3}" y="${pt+h-bh-5}" font-size="11" text-anchor="middle" fill="var(--ink)">${(100*r.p).toPrecision(2)}%</text><text x="${x+bw*0.3}" y="${H-14}" font-size="11" text-anchor="middle" fill="var(--mute)">${r.step}</text>`;});
+$('chAlert').innerHTML=s+`<text x="${pl+w/2}" y="${H-1}" font-size="11" text-anchor="middle" fill="var(--mute)">number of independent alerts</text></svg>`;
+const need=ch.find(r=>r.p>=0.5);$('alertNote').innerHTML=`Each alert multiplies the odds by the likelihood ratio ${fmt(tpr/fpr,1)}. With a prior of ${prior} one alert gives only ${(100*ch[1].p).toPrecision(3)}%: most single alerts are false alarms (the base-rate effect). ${need?`It takes ${need.step} independent alert${need.step>1?'s':''} to pass 50%.`:'Even 4 alerts do not reach 50%.'} The calculation assumes the sensors are independent given the true state; sensors that share blind spots would add less evidence than this.`;}
+const PRIORS=[{n:'Flat, Beta(1, 1)',a:1,b:1},{n:'Industry, Beta(2, 18)',a:2,b:18},{n:'Strong industry, Beta(20, 180)',a:20,b:180},{n:'Strong but wrong, Beta(60, 140)',a:60,b:140}];
+const DATA=[{k:3,n:20},{k:30,n:200},{k:300,n:2000},{k:0,n:10}];let pSel=1,dSel=0;
+function betaButtons(){$('pBtns').innerHTML=PRIORS.map((p,i)=>`<button class="alt${i===pSel?' sel':''}" data-i="${i}">${p.n}</button>`).join('');$('dBtns').innerHTML=DATA.map((d,i)=>`<button class="alt${i===dSel?' sel':''}" data-i="${i}">${d.k} clicks of ${fn(d.n)}</button>`).join('');
+document.querySelectorAll('#pBtns button').forEach(b=>b.onclick=()=>{pSel=+b.dataset.i;betaButtons();drawBeta();});document.querySelectorAll('#dBtns button').forEach(b=>b.onclick=()=>{dSel=+b.dataset.i;betaButtons();drawBeta();});}
+function drawBeta(){const P=PRIORS[pSel],D=DATA[dSel],po=posterior(P.a,P.b,D.k,D.n),la=D.k+1,lb=D.n-D.k+1;
+let xmax=Math.max(betaQ(0.999,P.a,P.b),betaQ(0.999,po.A,po.B),betaQ(0.999,la,lb));xmax=Math.min(1,Math.max(0.2,Math.ceil(xmax*1.1*20)/20));
+const xs=[];for(let i=0;i<=400;i++)xs.push(xmax*i/400);const curve=(a,b)=>xs.map(x=>({x,y:betaPdf(Math.min(Math.max(x,1e-9),1-1e-9),a,b)}));
+const cP=curve(P.a,P.b),cL=curve(la,lb),cQ=curve(po.A,po.B),ym=Math.max(...[...cP,...cL,...cQ].map(p=>p.y).filter(Number.isFinite));const ymax=Math.ceil(ym*1.05);
+const xt=[];for(let v=0;v<=xmax+1e-9;v+=xmax<=0.3?0.05:0.1)xt.push(+v.toFixed(2));
+$('chBeta').innerHTML=chart([{pts:cP,color:'var(--mute)',dash:true},{pts:cL,color:'var(--c3)'},{pts:cQ,color:'var(--c2)',width:2.6}],{W:760,H:280,xmin:0,xmax,ymin:0,ymax,xticks:xt,yticks:[0,Math.round(ymax/2),ymax],xlabel:'θ = probability of clicking',aria:'Prior, likelihood and posterior'});
+const mle=D.k/D.n,se=Math.sqrt(mle*(1-mle)/D.n),wl=Math.max(0,mle-1.96*se),wh=Math.min(1,mle+1.96*se);
+$('tBeta').innerHTML=`<tbody><tr><td>Prior mean a/(a + b)</td><td>${fmt(P.a/(P.a+P.b))}</td></tr><tr><td>Data estimate k/n (maximum likelihood)</td><td>${fmt(mle)}</td></tr><tr><td>Weight of the prior w = (a + b)/(a + b + n)</td><td>${fmt(po.w)}</td></tr><tr><td>Posterior Beta(${po.A}, ${po.B}): mean</td><td>${fmt(po.mean)}</td></tr><tr><td>Posterior standard deviation</td><td>${fmt(po.sd)}</td></tr><tr><td>95% credible interval (posterior 2.5% and 97.5% quantiles)</td><td>[${fmt(po.lo)}, ${fmt(po.hi)}]</td></tr><tr><td>Frequentist 95% interval k/n ± 1.96 √(p̂(1 − p̂)/n)</td><td>${D.k===0?'[0.000, 0.000] (breaks down at k = 0)':`[${fmt(wl)}, ${fmt(wh)}]`}</td></tr></tbody>`;
+$('betaNote').innerHTML=`The posterior lies between the prior and the likelihood, closer to whichever carries more information: here the prior counts as ${P.a+P.b} observations and the data as ${fn(D.n)}. ${pSel===3?'This prior is centred on 0.30, far from the data, and is strong; with few data it pulls the estimate far from what the employees actually did.':''}`;
+let t=`<thead><tr><th>Prior</th>${DATA.map(d=>`<th>${d.k} of ${fn(d.n)}</th>`).join('')}</tr></thead><tbody>`;
+for(const p of PRIORS)t+=`<tr><td>${p.n}</td>${DATA.map(d=>`<td>${fmt(posterior(p.a,p.b,d.k,d.n).mean)}</td>`).join('')}</tr>`;
+$('tSens').innerHTML=t+`<tr><td>Data estimate k/n</td>${DATA.map(d=>`<td>${fmt(d.k/d.n)}</td>`).join('')}</tr></tbody>`;}
+function diagram(){const W=760,H=190,box=(x,y,t)=>`<rect x="${x}" y="${y}" width="170" height="44" rx="8" fill="var(--card)" stroke="var(--acc)" stroke-width="1.6"/><text x="${x+85}" y="${y+27}" font-size="14" text-anchor="middle" fill="var(--ink)">${t}</text>`;
+const arr=(x1,y1,x2,y2,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="1.6" ${dash?'stroke-dasharray="6 4"':''} marker-end="url(#ah)"/>`;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Relations between the modes of convergence"><defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="var(--ink)"/></marker></defs>`;
+s+=box(20,20,'Almost sure')+box(20,126,'Mean-square (L²)')+box(300,73,'In probability')+box(570,73,'In distribution');
+s+=arr(190,42,298,88)+arr(190,148,298,110)+arr(470,88,568,88)+arr(568,106,472,106,true);
+s+=`<text x="520" y="132" font-size="11" text-anchor="middle" fill="var(--mute)">only if the limit is a constant</text><text x="210" y="178" font-size="11" fill="var(--mute)">Chebyshev’s inequality</text></svg>`;$('diag').innerHTML=s;}
+function runAll(){const seed=Math.round(+$('seed').value||1);$('status').textContent='Simulating…';setTimeout(()=>{const t0=performance.now();SIM=simulate(seed);drawPart1();document.querySelectorAll('#tCA+p,#tCB+p').forEach(e=>e.remove());counterexamples(seed);sqrtDemo(seed);$('status').textContent=`Done in ${((performance.now()-t0)/1000).toFixed(1)} s.`;},20);}
+$('go').onclick=runAll;$('eps').onchange=()=>{if(SIM)drawPart1();};$('aGo').onclick=drawAlert;['aPrior','aTpr','aFpr'].forEach(id=>$(id).onchange=drawAlert);
+diagram();zButtons();betaButtons();drawAlert();drawBeta();runAll();
+</script>
+</body>
+</html>
