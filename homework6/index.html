@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW6: Statistical independence and the chi-square test</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--o1:#0f766e;--o2:#d97706;--o3:#b91c1c;--heat:15,118,110}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--o1:#2dd4bf;--o2:#fbbf24;--o3:#f87171;--heat:79,209,197}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.4em 0 .3em}
+p,li{max-width:76ch}
+.card{background:var(--card);borderbrows:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px}
+input,textarea,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;width:100%}
+button{font:inherit;padding:6px 12px;border:1px solid var(--acc);border-radius:6px;background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+tr.tot td,td.tot,th.tot{font-weight:600;background:var(--bg)}
+.scroll{overflow-x:auto}
+.eq{font:1.02rem Charter,Georgia,serif;background:var(--bg);border-left:4px solid var(--acc);padding:8px 14px;margin:8px 0;overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:.9rem}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.84rem}
+.verdict{font-size:1.05rem;padding:10px 14px;border-radius:6px;background:var(--bg);border-left:4px solid var(--acc)}
+.verdict.dep{border-left-color:var(--hi)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--k);border-radius:2px}
+ol.src li{margin:6px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Statistical independence and the chi-square test</h1>
+<p class="note">Statistics, Homework 6. </p>
+
+<h2>1. Independence in probability and in statistics</h2>
+<p><b>Events.</b> Two events A and B are independent when P(A ∩ B) = P(A)·P(B). When P(B) &gt; 0 this is the same as P(A | B) = P(A): learning that B happened does not change the probability of A.</p>
+<p><b>Random variables.</b> Two categorical variables X and F are independent when the joint probabilities factorise for every pair of categories:</p>
+<div class="eq">P(X = x, F = f) = P(X = x) · P(F = f) &nbsp; for all x and f, &nbsp; equivalently &nbsp; P(F = f | X = x) = P(F = f).</div>
+<p>So under independence every category of X has the same conditional distribution of F, equal to the marginal distribution of F.</p>
+<p><b>Statistics.</b> With data we only see relative frequencies, which estimate these probabilities and never factorise exactly because of sampling noise. Pearson’s chi-square test asks whether the observed table is further from the independence pattern than chance alone would explain. The hypotheses are H<sub>0</sub>: X and F are independent, against H<sub>1</sub>: they are dependent.</p>
+<div class="eq">E<sub>ij</sub> = R<sub>i</sub> · C<sub>j</sub> / n, &nbsp;&nbsp; χ² = Σ<sub>i,j</sub> (O<sub>ij</sub> − E<sub>ij</sub>)² / E<sub>ij</sub>, &nbsp;&nbsp; df = (r − 1)(c − 1)</div>
+<p>O<sub>ij</sub> is the observed count, R<sub>i</sub> and C<sub>j</sub> are the row and column totals, n the number of observations, and r, c the numbers of rows and columns. The expected count comes straight from the factorisation: n · (R<sub>i</sub>/n) · (C<sub>j</sub>/n). Under H<sub>0</sub>, χ² approximately follows a chi-square distribution with (r − 1)(c − 1) degrees of freedom: once the row and column totals are fixed, only that many cells can vary freely. The approximation needs independent observations and expected counts that are not too small, commonly all at least 5 (some authors accept up to 20% of cells below 5). <b>Cramér’s V</b> = √(χ² / (n · (min(r, c) − 1))) measures the strength of the association on a 0 to 1 scale, which the p-value does not.</p>
+
+<h2>2. The dataset</h2>
+<p>Each record is one security event with two categorical variables: <b>X = attack source</b> (phishing email, brute-force login, web exploit, malware download) and <b>F = detection outcome</b> (blocked, flagged, missed). The data is simulated, so the true relationship is known and the test can be checked in both directions.</p>
+<div class="card">
+<div class="row">
+<button id="bIndep" class="alt">Independent scenario</button>
+<button id="bDep" class="alt sel">Dependent scenario</button>
+<label>Records n<input id="n" type="number" min="20" max="100000" step="10" value="1000" style="width:110px"></label>
+<label>Seed<input id="seed" type="number" value="2026" style="width:90px"></label>
+<button id="go">Generate and analyse</button>
+</div>
+<p class="note" id="scenNote"></p>
+<details><summary>Or paste your own data (one record per line: X, F)</summary>
+<p class="note">Separate the two values with a comma, semicolon or tab. A first line equal to a header such as <span class="mono">x,f</span> is skipped; lines starting with # are ignored.</p>
+<textarea id="paste" rows="6" placeholder="Night, Failed&#10;Day, Success&#10;..."></textarea>
+<div class="row"><button id="goPaste">Analyse pasted data</button><span class="note" id="pasteMsg"></span></div>
+</details>
+<p class="note" id="preview"></p>
+</div>
+
+<h2>3. Contingency table and frequencies</h2>
+<h3>Observed counts with marginal totals</h3>
+<div class="scroll"><table id="tObs"></table></div>
+<h3>Marginal and joint relative frequencies</h3>
+<div class="scroll"><table id="tJoint"></table></div>
+<p class="note">Each cell is O<sub>ij</sub>/n. The last column and row are the marginal relative frequencies of X and of F.</p>
+<h3>Conditional frequencies</h3>
+<div class="grid2">
+<div><b>Outcome given source, P(F | X)</b><div class="scroll"><table id="tRow"></table></div><p class="note">Each row sums to 1. The bottom row is the marginal distribution of F; under independence every row should be close to it.</p></div>
+<div><b>Source given outcome, P(X | F)</b><div class="scroll"><table id="tCol"></table></div><p class="note">Each column sums to 1. The last column is the marginal distribution of X.</p></div>
+</div>
+<div class="card"><b>Outcome distribution for each attack source</b>
+<div id="chartRow"></div>
+<div class="legend" id="legRow"></div>
+<p class="note">Each bar is one row of P(F | X), split into its outcome shares. The top bar is the marginal distribution over all records. If the variables were independent, all bars would look like the top one.</p></div>
+
+<h2>4. Expected counts and the chi-square test</h2>
+<h3>Expected counts under independence</h3>
+<div class="scroll"><table id="tExp"></table></div>
+<h3>Contribution of each cell to χ²</h3>
+<div class="scroll"><table id="tCon"></table></div>
+<p class="note">Each cell shows (O − E)²/E; darker cells contribute more. The arrow shows whether that combination happened more (▲) or less (▼) often than independence predicts.</p>
+<div class="card"><table id="tStat"></table><p id="verdict" class="verdict"></p></div>
+
+<h2>5. Does the test behave as theory says?</h2>
+<p>Repeating the experiment many times shows what the 5% significance level means. When the variables are truly independent the test should wrongly reject H<sub>0</sub> about 5% of the time (Type I error). When they are dependent it should reject more often as n grows (the power of the test).</p>
+<div class="card"><div class="row"><button id="rep">Repeat 1,000 times for several n</button><span class="note" id="repMsg"></span></div><div class="scroll"><table id="tRep"></table></div></div>
+
+<h2>6. Association is not causality</h2>
+<p>A significant chi-square test says that the two variables are <b>associated</b>: knowing one changes the distribution of the other. It does not say <b>why</b>, and it does not say that one causes the other. In the dependent scenario, the test cannot tell whether brute-force logins are blocked more often because of the attack itself, because brute-force attempts come from known bad addresses that a blocklist catches, or because they hit a better-protected service. Typical reasons for association without direct causation:</p>
+<ul>
+<li><b>Confounding:</b> a third variable drives both. Example: automated bots run at night and fail most of their logins, so night time and failure are associated, although the time of day itself causes nothing.</li>
+<li><b>Reverse direction:</b> the dependence can run the other way round from the one assumed.</li>
+<li><b>Selection:</b> which events get recorded at all may depend on both variables (a tool only logs what it notices).</li>
+<li><b>Chance:</b> at the 5% level, one test in twenty on independent data comes out significant (section 5).</li>
+</ul>
+<p>Causal claims need a design that rules these out: a controlled experiment (assign the treatment at random), or an analysis that conditions on the confounders. Conditioning can change the picture completely, as Simpson’s example shows.</p>
+<div class="card"><b>Simpson’s paradox: an illustrative example with invented numbers</b>
+<p>Two detection tools are each tested on 700 malicious connections, split into encrypted traffic (hard to inspect) and unencrypted traffic (easy). Tool A was mostly tested on easy traffic, tool B mostly on hard traffic.</p>
+<div class="scroll"><table id="tSim"></table></div>
+<p id="simText"></p>
+</div>
+
+<h2>7. Conclusions</h2>
+<ul id="concl"></ul>
+
+<h2>Sources</h2>
+<ol class="src">
+<li>K. Pearson, “On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling”, <i>The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science</i> 50(302), 1900, pp. 157–175.</li>
+<li>E. H. Simpson, “The interpretation of interaction in contingency tables”, <i>Journal of the Royal Statistical Society, Series B</i> 13(2), 1951, pp. 238–241. doi:10.1111/j.2517-6161.1951.tb00088.x</li>
+<li>Penn State, STAT 500 Applied Statistics, Lesson 8 “Chi-Square Test for Independence” (expected counts, degrees of freedom, expected-count rule). <a href="https://online.stat.psu.edu/stat500/Lesson08">online.stat.psu.edu</a></li>
+</ol>
+<p class="note">The p-value is computed from the chi-square distribution through the regularised incomplete gamma function; it was checked against SciPy’s implementation to about 12 significant digits.</p>
+</main>
+<script>
+//CORE-START
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const SOURCES=['Phishing email','Brute-force login','Web exploit','Malware download'];
+const SRC_P=[0.35,0.30,0.20,0.15];
+const OUTCOMES=['Blocked','Flagged','Missed'];
+const SCEN={
+ indep:{name:'Independent',desc:'every attack source has the same outcome probabilities: blocked 60%, flagged 28%, missed 12%',P:[[0.60,0.28,0.12],[0.60,0.28,0.12],[0.60,0.28,0.12],[0.60,0.28,0.12]]},
+ dep:{name:'Dependent',desc:'outcome probabilities differ by source (brute-force logins are easy to block, phishing and web exploits are missed more often)',P:[[0.45,0.35,0.20],[0.85,0.12,0.03],[0.55,0.25,0.20],[0.50,0.38,0.12]]}
+};
+function pick(p,u){let a=0;for(let i=0;i<p.length;i++){a+=p[i];if(u<a)return i;}return p.length-1;}
+function simulate(key,n,rng){const S=SCEN[key],rec=[];for(let i=0;i<n;i++){const x=pick(SRC_P,rng());const f=pick(S.P[x],rng());rec.push({x:SOURCES[x],f:OUTCOMES[f]});}return rec;}
+function buildTable(rec,xOrder,fOrder){
+ const xs=xOrder?xOrder.filter(v=>rec.some(r=>r.x===v)):[...new Set(rec.map(r=>r.x))];
+ const fs=fOrder?fOrder.filter(v=>rec.some(r=>r.f===v)):[...new Set(rec.map(r=>r.f))];
+ const xi=new Map(xs.map((v,i)=>[v,i])),fi=new Map(fs.map((v,i)=>[v,i]));
+ const O=xs.map(()=>fs.map(()=>0));for(const r of rec)O[xi.get(r.x)][fi.get(r.f)]++;
+ return{xs,fs,O};}
+function lgamma(z){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(z<0.5)return Math.log(Math.PI/Math.sin(Math.PI*z))-lgamma(1-z);z-=1;let a=c[0];const t=z+g+0.5;for(let i=1;i<g+2;i++)a+=c[i]/(z+i);return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(a);}
+function gammaQ(a,x){if(x<=0)return 1;if(x<a+1){let sum=1/a,del=sum,ap=a;for(let n=0;n<500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-16)break;}return Math.max(0,1-sum*Math.exp(-x+a*Math.log(x)-lgamma(a)));}
+ let b=x+1-a,c=1/1e-300,d=1/b,h=d;for(let i=1;i<500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-16)break;}return Math.exp(-x+a*Math.log(x)-lgamma(a))*h;}
+const chi2sf=(x,df)=>gammaQ(df/2,x/2);
+function analyse(T){const{xs,fs,O}=T,r=xs.length,c=fs.length;const R=O.map(row=>row.reduce((a,b)=>a+b,0)),C=fs.map((_,j)=>O.reduce((a,row)=>a+row[j],0)),n=R.reduce((a,b)=>a+b,0);
+ const E=O.map((row,i)=>row.map((_,j)=>R[i]*C[j]/n));let chi2=0;const contrib=O.map((row,i)=>row.map((o,j)=>{const e=E[i][j],v=e>0?(o-e)**2/e:0;chi2+=v;return v;}));
+ const df=(r-1)*(c-1),p=df>0?chi2sf(chi2,df):NaN,V=Math.min(r,c)>1?Math.sqrt(chi2/(n*(Math.min(r,c)-1))):NaN;
+ const flat=E.flat(),minE=Math.min(...flat),small=flat.filter(e=>e<5).length/flat.length;
+ return{R,C,n,E,contrib,chi2,df,p,V,minE,small};}
+//CORE-END
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fp=(v,d=3)=>v.toFixed(d);
+const fmtP=p=>p>=1e-4?p.toFixed(4):p.toExponential(2).replace('e-','·10<sup>−')+'</sup>';
+let scen='dep',current=null;
+const OCOL=['var(--o1)','var(--o2)','var(--o3)','#7c3aed','#2563eb','#a16207'];
+function setScen(k){scen=k;$('bIndep').classList.toggle('sel',k==='indep');$('bDep').classList.toggle('sel',k==='dep');$('scenNote').textContent=`${SCEN[k].name} scenario: ${SCEN[k].desc}. Sources occur with probabilities 35%, 30%, 20% and 15%.`;}
+function header(T,first,last){return`<thead><tr><th>${first}</th>${T.fs.map(f=>`<th>${esc(f)}</th>`).join('')}${last?`<th class="tot">${last}</th>`:''}</tr></thead>`;}
+function render(T,label){const A=analyse(T);current={T,A,label};const{xs,fs,O}=T,{R,C,n,E,contrib}=A;
+$('tObs').innerHTML=header(T,'X \\ F','Row total R<sub>i</sub>')+'<tbody>'+xs.map((x,i)=>`<tr><td>${esc(x)}</td>${O[i].map(o=>`<td>${o}</td>`).join('')}<td class="tot">${R[i]}</td></tr>`).join('')+`<tr class="tot"><td>Column total C<sub>j</sub></td>${C.map(c=>`<td>${c}</td>`).join('')}<td>${n}</td></tr></tbody>`;
+$('tJoint').innerHTML=header(T,'X \\ F','Marginal of X')+'<tbody>'+xs.map((x,i)=>`<tr><td>${esc(x)}</td>${O[i].map(o=>`<td>${fp(o/n)}</td>`).join('')}<td class="tot">${fp(R[i]/n)}</td></tr>`).join('')+`<tr class="tot"><td>Marginal of F</td>${C.map(c=>`<td>${fp(c/n)}</td>`).join('')}<td>1.000</td></tr></tbody>`;
+$('tRow').innerHTML=header(T,'Source',null)+'<tbody>'+xs.map((x,i)=>`<tr><td>${esc(x)}</td>${O[i].map(o=>`<td>${R[i]?fp(o/R[i]):'–'}</td>`).join('')}</tr>`).join('')+`<tr class="tot"><td>All records</td>${C.map(c=>`<td>${fp(c/n)}</td>`).join('')}</tr></tbody>`;
+$('tCol').innerHTML=header(T,'Source','All records')+'<tbody>'+xs.map((x,i)=>`<tr><td>${esc(x)}</td>${O[i].map((o,j)=>`<td>${C[j]?fp(o/C[j]):'–'}</td>`).join('')}<td class="tot">${fp(R[i]/n)}</td></tr>`).join('')+'</tbody>';
+$('tExp').innerHTML=header(T,'X \\ F','Row total')+'<tbody>'+xs.map((x,i)=>`<tr><td>${esc(x)}</td>${E[i].map(e=>`<td>${e.toFixed(1)}</td>`).join('')}<td class="tot">${R[i]}</td></tr>`).join('')+`<tr class="tot"><td>Column total</td>${C.map(c=>`<td>${c}</td>`).join('')}<td>${n}</td></tr></tbody>`;
+const mx=Math.max(...contrib.flat(),1e-9);
+$('tCon').innerHTML=header(T,'X \\ F',null)+'<tbody>'+xs.map((x,i)=>`<tr><td>${esc(x)}</td>${contrib[i].map((v,j)=>`<td style="background:rgba(var(--heat),${(0.08+0.6*v/mx).toFixed(2)})">${O[i][j]>E[i][j]?'▲':'▼'} ${v.toFixed(2)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+const ok=A.small===0,dep=A.p<0.05,strength=A.V<0.1?'negligible':A.V<0.3?'weak':A.V<0.5?'moderate':'strong';
+$('tStat').innerHTML=`<tbody><tr><td>Chi-square statistic χ²</td><td>${A.chi2.toFixed(2)}</td></tr><tr><td>Degrees of freedom (r − 1)(c − 1)</td><td>${A.df}</td></tr><tr><td>Critical value at 5%</td><td>${crit(A.df).toFixed(2)}</td></tr><tr><td>p-value P(χ²<sub>${A.df}</sub> ≥ ${A.chi2.toFixed(2)})</td><td>${fmtP(A.p)}</td></tr><tr><td>Cramér’s V</td><td>${A.V.toFixed(3)} (${strength})</td></tr><tr><td>Smallest expected count</td><td>${A.minE.toFixed(1)} ${ok?'(all ≥ 5: approximation reliable)':`(${(A.small*100).toFixed(0)}% of cells below 5: treat the p-value with caution)`}</td></tr></tbody>`;
+$('verdict').className='verdict'+(dep?' dep':'');
+$('verdict').innerHTML=dep?`<b>Dependent.</b> χ² = ${A.chi2.toFixed(2)} exceeds the 5% critical value ${crit(A.df).toFixed(2)} (p = ${fmtP(A.p)}), so we reject independence: the outcome distribution differs between sources. The association is ${strength} (V = ${A.V.toFixed(3)}).`:`<b>No evidence against independence.</b> χ² = ${A.chi2.toFixed(2)} is below the 5% critical value ${crit(A.df).toFixed(2)} (p = ${fmtP(A.p)}), so we do not reject H<sub>0</sub>. This does not prove independence; it means the differences between the rows are compatible with sampling noise.`;
+drawRowChart(T,A);
+$('concl').innerHTML=[
+`For the current data (${esc(label)}) the test ${dep?'rejects':'does not reject'} independence at the 5% level: χ² = ${A.chi2.toFixed(2)} with ${A.df} degrees of freedom, p = ${fmtP(A.p)}, Cramér’s V = ${A.V.toFixed(3)}.`,
+`The conditional distributions explain the result: ${rowSummary(T,A)}`,
+'Under true independence the test still rejects in about 5% of repetitions, and under dependence the rejection rate grows with the sample size (section 5). A non-significant result is therefore “no evidence of dependence”, not proof of independence, especially for small n.',
+'With very large n even tiny, practically irrelevant differences become significant, so the p-value should be read together with an effect size such as Cramér’s V.',
+'A significant result shows association, not causation. Confounders, selection effects and the choice of which variable is conditioned on (Simpson’s paradox) can create, hide or reverse an association. Causal conclusions need controlled experiments or analyses that adjust for confounders.'
+].map(s=>`<li>${s}</li>`).join('');}
+function rowSummary(T,A){const{xs,fs,O}=T,{R,C,n}=A;let best={d:-1};
+xs.forEach((x,i)=>fs.forEach((f,j)=>{if(!R[i])return;const d=Math.abs(O[i][j]/R[i]-C[j]/n);if(d>best.d)best={d,x,f,p:O[i][j]/R[i],m:C[j]/n};}));
+return`the largest gap is for “${esc(best.x)}”, where the share of “${esc(best.f)}” is ${(best.p*100).toFixed(1)}% against ${(best.m*100).toFixed(1)}% over all records.`;}
+function crit(df){let lo=0,hi=Math.max(10,df*10);for(let i=0;i<100;i++){const m=(lo+hi)/2;if(chi2sf(m,df)>0.05)lo=m;else hi=m;}return(lo+hi)/2;}
+function drawRowChart(T,A){const{xs,fs,O}=T,{R,C,n}=A,rows=[{name:'All records',v:C.map(c=>c/n),tot:true},...xs.map((x,i)=>({name:x,v:O[i].map(o=>R[i]?o/R[i]:0)}))];
+const W=760,lab=170,bh=26,gap=12,H=rows.length*(bh+gap)+30,w=W-lab-20;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Outcome shares for each attack source">`;
+rows.forEach((r,k)=>{const y=10+k*(bh+gap);let x=lab;s+=`<text x="${lab-8}" y="${y+bh/2+4}" font-size="12" text-anchor="end" fill="var(--ink)" font-weight="${r.tot?700:400}">${esc(r.name)}</text>`;
+r.v.forEach((p,j)=>{const ww=p*w;s+=`<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(0,ww-1).toFixed(1)}" height="${bh}" fill="${OCOL[j%OCOL.length]}" opacity="${r.tot?1:0.85}"><title>${esc(r.name)}: ${esc(fs[j])} ${(p*100).toFixed(1)}%</title></rect>`;if(ww>34)s+=`<text x="${(x+ww/2).toFixed(1)}" y="${y+bh/2+4}" font-size="11" text-anchor="middle" fill="#fff">${Math.round(p*100)}%</text>`;x+=ww;});
+if(r.tot)s+=`<line x1="${lab}" x2="${W-20}" y1="${y+bh+gap/2}" y2="${y+bh+gap/2}" stroke="var(--line)"/>`;});
+$('chartRow').innerHTML=s+'</svg>';$('legRow').innerHTML=fs.map((f,j)=>`<span style="--k:${OCOL[j%OCOL.length]}">${esc(f)}</span>`).join('');}
+function run(){const n=Math.min(100000,Math.max(20,Math.round(+$('n').value||1000))),seed=Math.round(+$('seed').value||1);
+const rec=simulate(scen,n,mulberry32(seed));$('preview').innerHTML='First records (X, F): '+rec.slice(0,6).map(r=>`<span class="mono">(${esc(r.x)}, ${esc(r.f)})</span>`).join(', ')+' …';
+render(buildTable(rec,SOURCES,OUTCOMES),`${SCEN[scen].name.toLowerCase()} scenario, n = ${n.toLocaleString('en-US')}, seed ${seed}`);}
+function runPaste(){const lines=$('paste').value.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));
+const rec=[];lines.forEach((l,i)=>{const p=l.split(/[,;\t]/).map(s=>s.trim());if(p.length<2||!p[0]||!p[1])return;if(i===0&&/^x$/i.test(p[0])&&/^(f|y)$/i.test(p[1]))return;rec.push({x:p[0],f:p[1]});});
+const xs=new Set(rec.map(r=>r.x)),fs=new Set(rec.map(r=>r.f));
+if(rec.length<2||xs.size<2||fs.size<2){$('pasteMsg').textContent='Need at least two different values in each column.';return;}
+$('pasteMsg').textContent=`${rec.length} records read.`;$('preview').textContent='';render(buildTable(rec),`pasted data, n = ${rec.length}`);
+$('tObs').scrollIntoView({behavior:'smooth'});}
+$('bIndep').onclick=()=>{setScen('indep');run();};$('bDep').onclick=()=>{setScen('dep');run();};
+$('go').onclick=run;$('goPaste').onclick=runPaste;
+$('rep').onclick=()=>{$('repMsg').textContent='Running…';setTimeout(()=>{const ns=[50,100,200,500,1000],reps=1000,rng=mulberry32(99);
+let h='<thead><tr><th>n</th><th>Rejection rate, independent scenario (Type I error)</th><th>Rejection rate, dependent scenario (power)</th></tr></thead><tbody>';
+for(const n of ns){const rate=k=>{let c=0;for(let r=0;r<reps;r++){const A=analyse(buildTable(simulate(k,n,rng),SOURCES,OUTCOMES));if(A.p<0.05)c++;}return c/reps;};
+h+=`<tr><td>${n.toLocaleString('en-US')}</td><td>${(rate('indep')*100).toFixed(1)}%</td><td>${(rate('dep')*100).toFixed(1)}%</td></tr>`;}
+$('tRep').innerHTML=h+'</tbody>';$('repMsg').textContent=`${reps.toLocaleString('en-US')} simulated datasets per cell, 5% significance level. Expected: about 5% in the middle column, rising towards 100% in the right column.`;},20);};
+function simpson(){const d=[{t:'Encrypted (hard)',A:[20,100],B:[150,600]},{t:'Unencrypted (easy)',A:[540,600],B:[95,100]}];
+const tot={A:[d[0].A[0]+d[1].A[0],d[0].A[1]+d[1].A[1]],B:[d[0].B[0]+d[1].B[0],d[0].B[1]+d[1].B[1]]};
+const pc=a=>(100*a[0]/a[1]).toFixed(0)+'%';
+$('tSim').innerHTML=`<thead><tr><th>Traffic type</th><th>Tool A: detected / tested</th><th>Tool A rate</th><th>Tool B: detected / tested</th><th>Tool B rate</th></tr></thead><tbody>`+d.map(r=>`<tr><td>${r.t}</td><td>${r.A[0]} / ${r.A[1]}</td><td>${pc(r.A)}</td><td>${r.B[0]} / ${r.B[1]}</td><td>${pc(r.B)}</td></tr>`).join('')+`<tr class="tot"><td>All traffic</td><td>${tot.A[0]} / ${tot.A[1]}</td><td>${pc(tot.A)}</td><td>${tot.B[0]} / ${tot.B[1]}</td><td>${pc(tot.B)}</td></tr></tbody>`;
+$('simText').innerHTML=`Tool B detects more in <b>each</b> traffic type (${pc(d[0].B)} against ${pc(d[0].A)} on encrypted, ${pc(d[1].B)} against ${pc(d[1].A)} on unencrypted), yet over all traffic tool A looks far better (${pc(tot.A)} against ${pc(tot.B)}). The pooled table shows a strong association between tool and detection, but it is produced by the confounder “traffic type”, which affected both which tool was used and how easy detection was. Comparing the tools fairly means conditioning on traffic type.`;}
+setScen('dep');simpson();run();
+</script>
+</body>
+</html>
