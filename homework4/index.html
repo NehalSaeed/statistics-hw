@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW4: Welford’s recurrences and sampling mean and variance</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--bar:#7fb8b1}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--bar:#2f6b66}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:940px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.4em 0 .3em}
+p,li{max-width:74ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px;flex:1;min-width:120px}
+input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+.sel{background:var(--acc)!important;color:#fff!important}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.eq{font:1.02rem Charter,Georgia,serif;background:var(--bg);border-left:4px solid var(--acc);padding:8px 14px;margin:8px 0;overflow-x:auto}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;font-size:.88rem}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.grid2 p{font-size:.82rem;color:var(--mute);margin:4px 0 0}
+svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:.9rem}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.85rem}
+.ok{color:var(--acc);font-weight:700}.bad{color:var(--hi);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Welford’s recurrences and sampling mean and variance</h1>
+<p class="note">Statistics, Homework 4. </p>
+
+<h2>Exercise 1: Welford’s recurrence formulas</h2>
+<p>For scores x<sub>1</sub>, …, x<sub>k</sub> let x̄<sub>k</sub> be their mean and SS<sub>k</sub> = Σ (x<sub>i</sub> − x̄<sub>k</sub>)² the sum of squared deviations from that mean. The goal is to update both numbers when a new score x<sub>k</sub> arrives, without keeping the earlier scores.</p>
+
+<h3>Knuth’s recurrence for the mean</h3>
+<p>Because k·x̄<sub>k</sub> = (k − 1)·x̄<sub>k−1</sub> + x<sub>k</sub>, dividing by k gives</p>
+<div class="eq">x̄<sub>k</sub> = x̄<sub>k−1</sub> + (x<sub>k</sub> − x̄<sub>k−1</sub>) / k</div>
+<p>The new mean is the old mean moved a fraction 1/k of the way towards the new score.</p>
+
+<h3>Recurrence for the sum of squares</h3>
+<p>Use the shortcut SS<sub>k</sub> = Σ x<sub>i</sub>² − k·x̄<sub>k</sub>². Then the change from one step to the next is</p>
+<div class="eq">SS<sub>k</sub> − SS<sub>k−1</sub> = x<sub>k</sub>² − k·x̄<sub>k</sub>² + (k − 1)·x̄<sub>k−1</sub>²</div>
+<p>From k·x̄<sub>k</sub> = (k − 1)·x̄<sub>k−1</sub> + x<sub>k</sub> we get (k − 1)·x̄<sub>k−1</sub> = k·x̄<sub>k</sub> − x<sub>k</sub>. So (k − 1)·x̄<sub>k−1</sub>² = (k·x̄<sub>k</sub> − x<sub>k</sub>)·x̄<sub>k−1</sub>, and substituting:</p>
+<div class="eq">SS<sub>k</sub> − SS<sub>k−1</sub> = x<sub>k</sub>(x<sub>k</sub> − x̄<sub>k−1</sub>) − k·x̄<sub>k</sub>(x̄<sub>k</sub> − x̄<sub>k−1</sub>)</div>
+<p>Knuth’s formula says x̄<sub>k</sub> − x̄<sub>k−1</sub> = (x<sub>k</sub> − x̄<sub>k−1</sub>)/k, so the last term equals x̄<sub>k</sub>(x<sub>k</sub> − x̄<sub>k−1</sub>). Factoring out (x<sub>k</sub> − x̄<sub>k−1</sub>):</p>
+<div class="eq"><b>SS<sub>k</sub> = SS<sub>k−1</sub> + (x<sub>k</sub> − x̄<sub>k−1</sub>)(x<sub>k</sub> − x̄<sub>k</sub>)</b></div>
+<p>Since x<sub>k</sub> − x̄<sub>k</sub> = ((k − 1)/k)(x<sub>k</sub> − x̄<sub>k−1</sub>), an equivalent form is SS<sub>k</sub> = SS<sub>k−1</sub> + ((k − 1)/k)(x<sub>k</sub> − x̄<sub>k−1</sub>)². The increment is never negative, so SS never decreases.</p>
+
+<h3>Recurrence for the variance</h3>
+<p>The sample variance is s²<sub>k</sub> = SS<sub>k</sub>/(k − 1) for k ≥ 2. Using SS<sub>k−1</sub> = (k − 2)·s²<sub>k−1</sub> and dividing the SS recurrence by k − 1:</p>
+<div class="eq"><b>s²<sub>k</sub> = ((k − 2)/(k − 1))·s²<sub>k−1</sub> + (x<sub>k</sub> − x̄<sub>k−1</sub>)² / k</b></div>
+<p>The recursion starts with x̄<sub>1</sub> = x<sub>1</sub> and SS<sub>1</sub> = 0.</p>
+
+<h3>The code: three lines of core logic</h3>
+<pre>mean = 0; ss = 0;
+for (k = 1; k &lt;= n; k++) {
+  x = next score;
+  delta = x - mean;            // line 1: x_k minus the old mean
+  mean += delta / k;           // line 2: Knuth's update of the mean
+  ss   += delta * (x - mean);  // line 3: SS update, uses the NEW mean
+}
+variance = ss / (n - 1);       // sample variance</pre>
+<p>Line 3 must come after line 2, because the second factor of the SS recurrence uses the updated mean x̄<sub>k</sub>.</p>
+
+<h3>Live demonstration</h3>
+<div class="card">
+<div class="row"><label>Scores (separated by commas)<input id="vals" value="2, 4, 6, 8, 11"></label><button id="goDemo">Update</button></div>
+<div class="scroll"><table id="demoT"></table></div>
+<p id="demoCheck" class="note"></p>
+</div>
+
+<h3>Why not the textbook formula?</h3>
+<p>The formula (Σx² − n·x̄²)/(n − 1) subtracts two huge numbers that almost cancel, so rounding errors can destroy the result. Welford’s updates only add small corrections to the running totals. Test with four scores that are all close to one billion and differ by small amounts. The true sample variance is exactly 30 (deviations −6, −3, 3, 6 give SS = 90).</p>
+<div class="card">
+<div class="scroll"><table id="stab"></table></div>
+</div>
+
+<h2>Exercise 2: Sampling mean and variance of penetration scores</h2>
+<p>Each penetration attempt gets a score between 0 and 10, drawn from a fixed distribution. There are m hackers, each attacking n systems, so each hacker produces a trajectory of n scores. For every hacker, Welford’s recurrences give the <b>sampling mean</b> and the <b>sampling variance</b> of those n scores. Each hacker is simulated once up to 10,000 systems, and the values at n = 10, 100, 1,000 and 10,000 are read off while the recurrence runs.</p>
+<div class="card">
+<div class="row">
+<label>Score distribution<select id="dist"><option value="bin">Binomial(10, q): number of the 10 checks that succeed</option><option value="uni">Discrete uniform on 0, 1, …, 10</option></select></label>
+<label>q (Binomial only)<input id="q" type="number" min="0.05" max="0.95" step="0.05" value="0.3"></label>
+<label>Hackers m<input id="m" type="number" min="100" max="5000" step="100" value="1000"></label>
+<label>Random seed<input id="seed" type="number" value="2026"></label>
+<button id="run">Simulate</button>
+</div>
+<p class="note" id="status"></p>
+<p id="theory"></p>
+</div>
+
+<h3>One hacker, system by system</h3>
+<div class="card" id="runCards"></div>
+
+<h3>Average of the sampling statistics across the m hackers compared with the theory</h3>
+<div class="scroll"><table id="tabA"></table></div>
+<p class="note">“Variance (÷ n − 1)” is the sampling variance computed by Welford. “Variance (÷ n)” divides SS by n instead, to show the bias. The theoretical mean of that version is (n − 1)σ²/n.</p>
+
+<h3>How spread out are the sampling statistics?</h3>
+<div class="scroll"><table id="tabB"></table></div>
+<p id="shrink"></p>
+<div class="grid2" id="spreadCharts"></div>
+
+<h3>Distribution over hackers for one system size</h3>
+<div class="card"><b>Choose n</b>
+<div class="row" id="nbtns"><button class="alt" data-i="0">n = 10</button><button class="alt" data-i="1">n = 100</button><button class="alt sel" data-i="2">n = 1,000</button><button class="alt" data-i="3">n = 10,000</button></div>
+<p class="note">Each bar counts how many of the m hackers ended with a sampling statistic in that range. The dashed line marks the theoretical value.</p>
+<div class="grid2" id="histCharts"></div>
+</div>
+
+<h2>Conclusions</h2>
+<ul>
+<li><b>Averages versus the theory.</b> The average of the sampling means is very close to μ for every n, and the average of the sampling variances (÷ n − 1) is very close to σ². The sampling mean and the n − 1 variance are <b>unbiased</b>: over many samples they are right on average. The variance computed with ÷ n is too small on average by the factor (n − 1)/n, which matters for small n and disappears for large n.</li>
+<li><b>Why this is useful in inferential statistics.</b> In practice we see only one sample and do not know μ or σ². The sampling mean estimates μ and the sampling variance estimates σ². Because they are unbiased and their spread is known, we can attach error bars: the standard error of the mean is σ/√n, estimated by s/√n, which is the basis of confidence intervals and hypothesis tests. The Law of Large Numbers (Homework 3) explains why more data gets closer to the truth.</li>
+<li><b>Effect of n on variability.</b> The sampling means and variances of different hackers scatter around the true values, and the scatter becomes smaller as n grows. The standard deviation of the sampling mean equals σ/√n, so 100 times more systems gives 10 times less scatter. The scatter of the sampling variance also falls like 1/√n. In the histograms the bars become narrower as n increases, and the one-hacker lines settle on the dashed lines.</li>
+<li><b>Effect of m.</b> The number of hackers does not change how precise one hacker’s estimate is. It improves our knowledge of the average over hackers, whose standard error is about σ/√(n·m) for the mean.</li>
+<li><b>Why Welford.</b> A hacker’s scores can be processed as they arrive, in one pass and constant memory, and the result stays accurate even when the numbers are large (see the stability test above).</li>
+</ul>
+</main>
+
+<script>
+//CORE-START
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const NS=[10,100,1000,10000];
+function pmfOf(kind,q){const p=[];
+if(kind==='uni'){for(let j=0;j<=10;j++)p.push(1/11);}
+else{let c=1;for(let j=0;j<=10;j++){if(j>0)c=c*(11-j)/j;p.push(c*Math.pow(q,j)*Math.pow(1-q,10-j));}}
+let mu=0,s2=0,m4=0;p.forEach((v,j)=>mu+=j*v);p.forEach((v,j)=>{s2+=(j-mu)**2*v;m4+=(j-mu)**4*v;});
+const cdf=[];let a=0;for(const v of p){a+=v;cdf.push(a);}cdf[10]=1;
+return{p,cdf,mu,s2,m4};}
+function simulate(D,m,rng,keep=5,K=1000){
+const nmax=NS[NS.length-1],mean=NS.map(()=>new Float64Array(m)),v1=NS.map(()=>new Float64Array(m)),v0=NS.map(()=>new Float64Array(m)),runs=[],cdf=D.cdf;
+for(let a=0;a<m;a++){let mu=0,ss=0,ci=0;const rm=a<keep?new Float64Array(K+1):null,rv=a<keep?new Float64Array(K+1):null;
+for(let k=1;k<=nmax;k++){const u=rng();let x=0;while(u>=cdf[x])x++;
+const delta=x-mu;mu+=delta/k;ss+=delta*(x-mu);
+if(rm&&k<=K){rm[k]=mu;rv[k]=k>1?ss/(k-1):0;}
+if(k===NS[ci]){mean[ci][a]=mu;v1[ci][a]=ss/(k-1);v0[ci][a]=ss/k;ci++;}}
+if(rm)runs.push({rm,rv});}
+return{mean,v1,v0,runs};}
+const avg=a=>{let s=0;for(const v of a)s+=v;return s/a.length;};
+const sdev=a=>{const mu=avg(a);let s=0;for(const v of a)s+=(v-mu)*(v-mu);return Math.sqrt(s/(a.length-1));};
+const theoSdVar=(D,n)=>Math.sqrt(Math.max(0,(D.m4-(n-3)/(n-1)*D.s2*D.s2)/n));
+function welfordRows(xs){let mean=0,ss=0;const rows=[];
+xs.forEach((x,i)=>{const k=i+1,delta=x-mean;mean+=delta/k;ss+=delta*(x-mean);rows.push({k,x,delta,mean,ss,v:k>1?ss/(k-1):NaN});});return rows;}
+//CORE-END
+
+const $=id=>document.getElementById(id);
+const yld=()=>new Promise(r=>setTimeout(r,0));
+const f=(v,d=3)=>Number.isFinite(v)?v.toFixed(d):'n/a';
+const fn=n=>n.toLocaleString('en-US');
+let R=null,selI=2;
+
+function demo(){
+const xs=$('vals').value.split(/[,\s]+/).filter(s=>s!=='').map(Number).filter(Number.isFinite).slice(0,30);
+if(xs.length<2){$('demoT').innerHTML='<tr><td>Enter at least two numbers.</td></tr>';$('demoCheck').textContent='';return;}
+const rows=welfordRows(xs);
+$('demoT').innerHTML=`<thead><tr><th>k</th><th>x<sub>k</sub></th><th>delta = x<sub>k</sub> − old mean</th><th>new mean</th><th>SS</th><th>variance SS/(k − 1)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.k}</td><td>${r.x}</td><td>${f(r.delta,3)}</td><td>${f(r.mean,3)}</td><td>${f(r.ss,3)}</td><td>${f(r.v,3)}</td></tr>`).join('')}</tbody>`;
+const n=xs.length,mu=avg(xs),ss=xs.reduce((s,x)=>s+(x-mu)**2,0),last=rows[n-1];
+$('demoCheck').innerHTML=`Direct two-pass check: mean ${f(mu,3)}, SS ${f(ss,3)}, variance ${f(ss/(n-1),3)}. ${Math.abs(last.ss-ss)<1e-6*Math.max(1,ss)&&Math.abs(last.mean-mu)<1e-9*Math.max(1,Math.abs(mu))?'<span class="ok">The recurrences give the same values.</span>':'<span class="bad">Mismatch.</span>'}`;}
+$('goDemo').onclick=demo;
+
+function stability(){
+const xs=[1e9+4,1e9+7,1e9+13,1e9+16],n=4;
+let sx=0,sq=0;for(const x of xs){sx+=x;sq+=x*x;}
+const naive=(sq-sx*sx/n)/(n-1);
+const mu=sx/n;let ss2=0;for(const x of xs)ss2+=(x-mu)**2;
+const w=welfordRows(xs)[n-1].v;
+$('stab').innerHTML=`<thead><tr><th>Method</th><th>Computed sample variance</th><th>Error</th></tr></thead><tbody>
+<tr><td>Textbook formula (Σx² − n·x̄²)/(n − 1)</td><td>${naive.toPrecision(10)}</td><td>${(naive-30).toPrecision(4)}</td></tr>
+<tr><td>Two-pass formula</td><td>${(ss2/(n-1)).toPrecision(10)}</td><td>${(ss2/(n-1)-30).toPrecision(4)}</td></tr>
+<tr><td>Welford’s recurrence</td><td>${w.toPrecision(10)}</td><td>${(w-30).toPrecision(4)}</td></tr></tbody>`;}
+
+function lineSvg(runs,key,mark,color0){
+const W=420,H=200,pl=44,pr=10,pt=10,pb=32,w=W-pl-pr,h=H-pt-pb,K=1000,k0=10;
+let lo=Math.min(mark),hi=Math.max(mark);lo=mark;hi=mark;
+for(const r of runs)for(let k=k0;k<=K;k+=5){const v=r[key][k];lo=Math.min(lo,v);hi=Math.max(hi,v);}
+const pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+const X=k=>pl+(k-k0)/(K-k0)*w,Y=v=>pt+h-(v-lo)/(hi-lo)*h;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Running estimates for five hackers">`;
+runs.forEach((r,i)=>{let d='';for(let k=k0;k<=K;k+=(k<60?1:4)){d+=(d?'L':'M')+X(k).toFixed(1)+','+Y(r[key][k]).toFixed(1);}
+s+=`<path d="${d}" fill="none" stroke="hsl(${i*70+10} 65% 42%)" stroke-width="1.5"/>`;});
+s+=`<line x1="${pl}" y1="${Y(mark)}" x2="${W-pr}" y2="${Y(mark)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>`;
+s+=`<line x1="${pl}" y1="${pt+h}" x2="${W-pr}" y2="${pt+h}" stroke="var(--mute)"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${pt+h}" stroke="var(--mute)"/>`;
+s+=`<text x="${pl-5}" y="${pt+10}" font-size="11" text-anchor="end" fill="var(--mute)">${f(hi,1)}</text><text x="${pl-5}" y="${pt+h}" font-size="11" text-anchor="end" fill="var(--mute)">${f(lo,1)}</text>`;
+s+=`<text x="${pl}" y="${H-16}" font-size="11" fill="var(--mute)">${k0}</text><text x="${W-pr}" y="${H-16}" font-size="11" text-anchor="end" fill="var(--mute)">${K}</text>`;
+s+=`<text x="${pl+w/2}" y="${H-3}" font-size="11" text-anchor="middle" fill="var(--mute)">systems attacked so far</text></svg>`;
+return s;}
+
+function histSvg(vals,lo,hi,bins,mark){
+const W=300,H=170,pl=6,pr=6,pt=8,pb=26,w=W-pl-pr,h=H-pt-pb,c=new Array(bins).fill(0),bw=(hi-lo)/bins;
+for(const v of vals){const b=Math.floor((v-lo)/bw);if(b>=0&&b<bins)c[b]++;}
+const ym=Math.max(...c)||1,X=x=>pl+(x-lo)/(hi-lo)*w;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histogram">`;
+c.forEach((d,i)=>{const bh=d/ym*h;s+=`<rect x="${X(lo+i*bw).toFixed(1)}" y="${(pt+h-bh).toFixed(1)}" width="${(bw/(hi-lo)*w-0.6).toFixed(1)}" height="${bh.toFixed(1)}" fill="var(--bar)"/>`;});
+s+=`<line x1="${X(mark)}" y1="${pt}" x2="${X(mark)}" y2="${pt+h}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+s+=`<line x1="${pl}" y1="${pt+h}" x2="${W-pr}" y2="${pt+h}" stroke="var(--mute)"/>`;
+s+=`<text x="${X(mark)}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--ink)">${f(mark,2)}</text><text x="${pl}" y="${H-4}" font-size="11" fill="var(--mute)">${f(lo,2)}</text><text x="${W-pr}" y="${H-4}" font-size="11" text-anchor="end" fill="var(--mute)">${f(hi,2)}</text></svg>`;
+return s;}
+
+function barSvg(vals,theo){
+const W=300,H=180,pl=10,pr=10,pt=18,pb=30,w=W-pl-pr,h=H-pt-pb,mx=Math.max(...vals,...theo),bw=w/vals.length;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart">`;
+vals.forEach((v,i)=>{const bh=v/mx*h,x=pl+i*bw+bw*0.15,ww=bw*0.7;
+s+=`<rect x="${x.toFixed(1)}" y="${(pt+h-bh).toFixed(1)}" width="${ww.toFixed(1)}" height="${bh.toFixed(1)}" fill="var(--bar)"/>`;
+const ty=pt+h-theo[i]/mx*h;s+=`<line x1="${(x-3).toFixed(1)}" y1="${ty.toFixed(1)}" x2="${(x+ww+3).toFixed(1)}" y2="${ty.toFixed(1)}" stroke="var(--hi)" stroke-width="2.5"/>`;
+s+=`<text x="${(x+ww/2).toFixed(1)}" y="${(pt+h-bh-4).toFixed(1)}" font-size="11" text-anchor="middle" fill="var(--ink)">${f(v,3)}</text>`;
+s+=`<text x="${(x+ww/2).toFixed(1)}" y="${H-12}" font-size="11" text-anchor="middle" fill="var(--mute)">n = ${fn(NS[i])}</text>`;});
+s+=`<line x1="${pl}" y1="${pt+h}" x2="${W-pr}" y2="${pt+h}" stroke="var(--mute)"/></svg>`;
+return s;}
+
+function drawHists(){
+if(!R)return;
+const{D,res}=R,i=selI,n=NS[i],sm=D.s2>0?Math.sqrt(D.s2/n):1,sv=theoSdVar(D,n)||1;
+const lo2=Math.max(0,D.s2-4*sv);
+$('histCharts').innerHTML=`<div><b>Sampling means (n = ${fn(n)})</b>${histSvg(res.mean[i],D.mu-4*sm,D.mu+4*sm,30,D.mu)}<p>Dashed line: μ = ${f(D.mu,2)}. Bars range over μ ± 4σ/√n.</p></div><div><b>Sampling variances, ÷ (n − 1) (n = ${fn(n)})</b>${histSvg(res.v1[i],lo2,D.s2+4*sv,30,D.s2)}<p>Dashed line: σ² = ${f(D.s2,2)}. The bars centre on the dashed line.</p></div>`;}
+document.querySelectorAll('#nbtns button').forEach(b=>b.onclick=()=>{selI=+b.dataset.i;document.querySelectorAll('#nbtns button').forEach(x=>x.classList.toggle('sel',x===b));drawHists();});
+
+async function run(){
+const kind=$('dist').value,q=Math.min(0.95,Math.max(0.05,+$('q').value||0.3)),m=Math.min(5000,Math.max(100,Math.round(+$('m').value||1000))),seed=Math.round(+$('seed').value||1);
+const D=pmfOf(kind,q);
+$('status').textContent='Simulating '+fn(m)+' hackers × 10,000 systems…';await yld();
+const t0=performance.now(),res=simulate(D,m,mulberry32(seed));
+R={D,res,m};
+const dn=kind==='uni'?'Discrete uniform on {0, …, 10}':`Binomial(10, ${q})`;
+$('theory').innerHTML=`Distribution: <b>${dn}</b>. Theoretical mean μ = <b>${f(D.mu,3)}</b>, theoretical variance σ² = <b>${f(D.s2,3)}</b>. ${fn(m)} hackers.`;
+$('runCards').innerHTML=`<div class="grid2"><div><b>Sampling mean after k systems</b>${lineSvg(res.runs,'rm',D.mu)}<p class="note">Five hackers, one line each, computed by Welford’s recurrence. The dashed line is μ.</p></div><div><b>Sampling variance after k systems</b>${lineSvg(res.runs,'rv',D.s2)}<p class="note">The same five hackers. The dashed line is σ².</p></div></div>`;
+let a=`<thead><tr><th>n</th><th>Average of sampling means</th><th>μ</th><th>Average variance (÷ n − 1)</th><th>σ²</th><th>Average variance (÷ n)</th><th>Expected (n − 1)σ²/n</th></tr></thead><tbody>`,b=`<thead><tr><th>n</th><th>SD of sampling means</th><th>Theory σ/√n</th><th>SD of sampling variances</th><th>Theory</th></tr></thead><tbody>`;
+const sdM=[],thM=[],sdV=[],thV=[];
+NS.forEach((n,i)=>{a+=`<tr><td>${fn(n)}</td><td>${f(avg(res.mean[i]),4)}</td><td>${f(D.mu,4)}</td><td>${f(avg(res.v1[i]),4)}</td><td>${f(D.s2,4)}</td><td>${f(avg(res.v0[i]),4)}</td><td>${f((n-1)/n*D.s2,4)}</td></tr>`;
+const s1=sdev(res.mean[i]),t1=Math.sqrt(D.s2/n),s2=sdev(res.v1[i]),t2=theoSdVar(D,n);sdM.push(s1);thM.push(t1);sdV.push(s2);thV.push(t2);
+b+=`<tr><td>${fn(n)}</td><td>${f(s1,4)}</td><td>${f(t1,4)}</td><td>${f(s2,4)}</td><td>${f(t2,4)}</td></tr>`;});
+$('tabA').innerHTML=a+'</tbody>';$('tabB').innerHTML=b+'</tbody>';
+$('shrink').innerHTML=`Going from n = 10 to n = 10,000 (1,000 times more systems) divides the spread of the sampling means by about <b>${f(sdM[0]/sdM[3],1)}</b> and the spread of the sampling variances by about <b>${f(sdV[0]/sdV[3],1)}</b>. The theory for a 1,000-fold increase is √1000 ≈ 31.6.`;
+$('spreadCharts').innerHTML=`<div><b>Spread (SD) of the sampling means</b>${barSvg(sdM,thM)}<p>Bars: simulated. Orange marks: theory σ/√n. Shorter bars mean more reliable estimates.</p></div><div><b>Spread (SD) of the sampling variances</b>${barSvg(sdV,thV)}<p>Bars: simulated. Orange marks: theory. The spread falls as n grows here too.</p></div>`;
+drawHists();
+$('status').textContent='Done in '+((performance.now()-t0)/1000).toFixed(1)+' s.';}
+$('run').onclick=run;
+demo();stability();run();
+</script>
+</body>
+</html>
