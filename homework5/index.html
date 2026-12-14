@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW5: Riemann and Lebesgue integration, and the normal CDF</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--bar:#7fb8b1;--c1:#0f766e;--c2:#c2410c;--c3:#2563eb;--c4:#7c3aed;--c5:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--bar:#2f6b66;--c1:#4fd1c5;--c2:#fb923c;--c3:#60a5fa;--c4:#a78bfa;--c5:#facc15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.4em 0 .3em}
+p,li{max-width:76ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:6px 0}
+button{font:inherit;padding:6px 12px;border:1px solid var(--acc);border-radius:6px;background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+.scroll{overflow-x:auto}
+.eq{font:1.02rem Charter,Georgia,serif;background:var(--bg);border-left:4px solid var(--acc);padding:8px 14px;margin:8px 0;overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:.9rem}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.84rem}
+.good{color:var(--acc);font-weight:600}.bad{color:var(--hi);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:var(--k)}
+ol.src li{margin:6px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Riemann and Lebesgue integration, and the normal CDF</h1>
+<p class="note">Statistics, Homework 5. </p>
+
+<h2>Exercise 1: Riemann and Lebesgue integration</h2>
+
+<h3>Two ways to slice the same area</h3>
+<p>The <b>Riemann</b> approach cuts the <i>domain</i> into small intervals and adds up height × width. The <b>Lebesgue</b> approach cuts the <i>range of values</i> into levels y<sub>0</sub> &lt; y<sub>1</sub> &lt; … and, for each level band, finds the set of points where f takes a value in that band (the <b>preimage</b> E<sub>k</sub> = {x : y<sub>k</sub> ≤ f(x) &lt; y<sub>k+1</sub>}). It then adds up value × <b>measure</b> (total length) of that set. Both pictures below show f(x) = sin x on [0, π].</p>
+<div class="card"><div class="grid2"><div><b>Riemann: 8 vertical strips</b><div id="illR"></div><p class="note">Each strip has width π/8 and the height of f at its midpoint.</p></div><div><b>Lebesgue: 4 horizontal bands</b><div id="illL"></div><p class="note">Coloured segments on the x-axis are the preimages E<sub>k</sub>. Each block has height y<sub>k</sub> over its preimage (a lower Lebesgue sum). The top band’s preimage is one interval, the lower bands’ preimages are two intervals each.</p></div></div></div>
+
+<h3>Methods implemented</h3>
+<ul>
+<li><b>Riemann, left endpoint:</b> R<sub>L</sub> = h · Σ f(a + i·h), with n cells of width h = (b − a)/n.</li>
+<li><b>Riemann, midpoint:</b> R<sub>M</sub> = h · Σ f(a + (i + ½)·h).</li>
+<li><b>Lebesgue, lower sum:</b> L<sub>low</sub> = Σ y<sub>k</sub> · μ(E<sub>k</sub>), with N levels. This is the integral of a simple function lying below f, as in the definition of the Lebesgue integral.</li>
+<li><b>Lebesgue, mid-level sum:</b> L<sub>mid</sub> = Σ ½(y<sub>k</sub> + y<sub>k+1</sub>) · μ(E<sub>k</sub>).</li>
+</ul>
+<p>The measures come from the distribution function G(t) = μ{x : f(x) ≥ t}, because μ(E<sub>k</sub>) = G(y<sub>k</sub>) − G(y<sub>k+1</sub>). For each function G is computed from its preimages (table below), not by sampling f on a grid. If the measures were estimated by counting grid points, the Lebesgue sum would be the same grid sum regrouped by value and give nearly the same numbers as a Riemann sum. The interesting differences come from computing the preimages properly.</p>
+<div class="scroll"><table>
+<thead><tr><th>Function</th><th class="l">Domain</th><th class="l">Exact integral</th><th class="l">How μ(preimage) is obtained</th></tr></thead>
+<tbody id="funcTable"></tbody></table></div>
+<p class="note">For 1/√x the range is unbounded, so the Lebesgue levels are spaced geometrically from 1 up to N (a choice the range view allows), and the set where f ≥ N is counted with value N. The numbers of cells and levels are odd (9, 99, 999 …), so that the jump of the step functions and the corner of |x − 0.5| fall inside a cell. With an even n they would sit exactly on a cell boundary and the Riemann sums would be exact by luck of alignment.</p>
+
+<h3>Accuracy, convergence and cost</h3>
+<div class="card"><b>Choose the number of cells n (Riemann) and levels N (Lebesgue)</b>
+<div class="row" id="nBtns"></div>
+<div class="scroll"><table id="accT"></table></div>
+<p class="note">Error = approximation − exact value. “Rounding” means the error is at the level of floating-point rounding. Rate = how fast the error falls, estimated from n = 999 to n = 99,999: rate 1 means the error falls 10 times when n grows 10 times, rate 2 means 100 times. “Evaluations” counts calls to f for Riemann, and calls to the measure function G for Lebesgue (for sin(x)/x each G call needs about 60 calls to f for the bisection).</p>
+</div>
+<div class="card"><b>Convergence for one function</b>
+<div class="row" id="fBtns"></div>
+<div id="convChart"></div>
+<div class="legend"><span style="--k:var(--c3)">Riemann, left</span><span style="--k:var(--c1)">Riemann, midpoint</span><span style="--k:var(--c2)">Lebesgue, lower</span><span style="--k:var(--c4)">Lebesgue, mid-level</span></div>
+<p class="note" id="convNote"></p>
+</div>
+
+<h3>Pathological functions</h3>
+<p>A computer cannot evaluate these functions on ordinary floating-point numbers, because every floating-point number is a rational number. So the sample points are represented exactly: a rational point is a fraction p/q, and an irrational point is written as r + s·√2 with r, s rational and s ≠ 0 (such a point is irrational).</p>
+<div class="card"><b>Dirichlet function: 1 on rationals, 0 on irrationals</b>
+<div class="scroll"><table id="dirT"></table></div>
+<p class="note">Every cell contains rational and irrational points, so the largest value in each cell is 1 and the smallest is 0. The upper and lower Riemann (Darboux) sums stay 1 and 0 for every n, and Riemann sums depend entirely on which sample points are chosen: there is no Riemann integral. The rationals in [0, 1] are countable and have measure 0, so f = 0 almost everywhere and the Lebesgue integral exists and equals 0.</p>
+</div>
+<div class="card"><b>Thomae’s function: 1/q at x = p/q in lowest terms, 0 at irrationals</b>
+<div class="scroll"><table id="thoT"></table></div>
+<p class="note">The upper sum uses, in each closed cell [k/n, (k+1)/n], the largest value 1/q, where q is the smallest denominator of a fraction in that cell (found with exact integer arithmetic). The lower sum is 0 because every cell contains irrationals. The upper sum falls towards 0, so the function is Riemann-integrable with integral 0, even though it is discontinuous at every rational. Its set of discontinuities has measure 0, which is Lebesgue’s criterion for Riemann integrability. The Lebesgue integral is 0 at once, because f is non-zero only on the rationals.</p>
+</div>
+
+<h3>Discussion</h3>
+<ul>
+<li><b>Same limit for Riemann-integrable functions.</b> For sin x, x², the two step functions, |x − 0.5| and sin(x)/x, all four approximations approach the exact value, and the Riemann and Lebesgue results agree to the accuracy shown. This is the theory: for a bounded Riemann-integrable function on a closed interval the Riemann and Lebesgue integrals are equal.</li>
+<li><b>Accuracy and convergence.</b> The Riemann left sum converges at rate 1 and the midpoint sum at rate 2 for smooth f. For sin x and |x − 0.5| the left sum also shows rate 2, because f has the same value at both ends of the interval, which turns the left sum into the trapezoid rule. The Lebesgue lower sum converges at rate 1. The mid-level sum is, by summation by parts, the trapezoid rule applied to G(t), so its speed depends on how smooth G is, not f. For sin x, x² and sin(x)/x, G has a square-root corner (at the maximum or minimum of f), and the rate is about 1.5. For |x − 0.5| the function G is linear and the mid-level sum is exact.</li>
+<li><b>Where they behave differently.</b> Step functions are simple functions, so the Lebesgue lower sum is exact for any number of levels, while Riemann sums carry an error of order 1/n from the cell that contains the jump. For 1/√x the left Riemann sum fails at once (f(0) = ∞), and the midpoint sum converges slowly, at rate ½, because of the spike at 0. The Lebesgue view handles the unbounded range with geometric levels and converges at about rate 1. The Dirichlet function has no Riemann integral at all but a Lebesgue integral of 0.</li>
+<li><b>Efficiency.</b> Riemann sums need only values of f. The Lebesgue approach needs the measure of each preimage, which requires knowing how to invert f. When an inverse formula exists (sin, x², 1/√x), one evaluation of G per level is enough. When it does not (sin(x)/x), each level needs a root search, about 60 evaluations of f, so the Lebesgue method is far more expensive for the same accuracy. This is why numerical libraries integrate with domain partitions, while the Lebesgue integral is the better tool for theory, for unbounded or very irregular functions, and for probability, where an expectation is a Lebesgue integral.</li>
+</ul>
+
+<h2>Exercise 2: Numerical computation of the normal CDF</h2>
+
+<h3>The function and its relation to erf</h3>
+<p>The standard normal CDF is Φ(z) = P(Z ≤ z), the area under the density φ(t) = e<sup>−t²/2</sup>/√(2π) to the left of z. The density integrates to 1 over the whole line, which can be shown with polar coordinates. Symmetry gives Φ(−z) = 1 − Φ(z) and Φ(0) = ½. The error function erf(x) = (2/√π) ∫<sub>0</sub><sup>x</sup> e<sup>−t²</sup> dt, with the substitution t = s/√2, gives</p>
+<div class="eq">Φ(z) = ½ [1 + erf(z/√2)] = 1 − ½ erfc(z/√2), &nbsp; where erfc = 1 − erf.</div>
+
+<h3>Why Φ has no elementary formula: Liouville’s theorem</h3>
+<p>“Elementary” means built from polynomials, exp, log, trigonometric functions and their inverses using finitely many algebraic operations and compositions. Liouville’s theorem, in the form proved in modern language by Rosenlicht, has this consequence for integrands of the form f·e<sup>g</sup>, with f, g rational functions and g not constant: ∫ f·e<sup>g</sup> dx is elementary only if there is a <i>rational</i> function h with</p>
+<div class="eq">h′ + g′·h = f, &nbsp; and then ∫ f·e<sup>g</sup> dx = h·e<sup>g</sup>.</div>
+<p>For e<sup>−x²</sup> we have f = 1 and g = −x², so we would need a rational h with h′ − 2x·h = 1. No such h exists. If h is a polynomial of degree d, the left side has degree d + 1 ≥ 1 and cannot equal the constant 1 (and h = 0 gives 0). If h has a pole of order m at some point, h′ has a pole of order m + 1 there that nothing else cancels, but the right side has no pole. So e<sup>−x²</sup>, and therefore φ, has no elementary antiderivative, and Φ cannot be written with elementary functions. It does have an antiderivative, for example as a power series, but not in finite elementary terms.</p>
+
+<h3>Why erf helps, and why numerical methods are still needed</h3>
+<p>Naming the integral erf gives an exact analytical representation: Φ(z) = ½[1 + erf(z/√2)] is a precise identity, and erf has known properties (odd, increasing, series, asymptotic expansions). But a name is not a number. To get digits, some algorithm must evaluate erf: libraries use series near 0, continued fractions or rational approximations elsewhere, with careful handling of tails where 1 − Φ is tiny. The methods below are such algorithms.</p>
+
+<h3>Methods implemented</h3>
+<ul>
+<li><b>Trapezoid rule</b> on Φ(z) = ½ + ∫<sub>0</sub><sup>z</sup> φ(t) dt with n panels (error of order h²).</li>
+<li><b>Simpson’s rule</b> with n panels (error of order h⁴).</li>
+<li><b>Taylor series of erf:</b> erf(x) = (2/√π) Σ (−1)<sup>k</sup> x<sup>2k+1</sup> / (k!(2k+1)), the series in the course notes. Terms alternate in sign and grow before they shrink when x is large, so digits are lost by cancellation.</li>
+<li><b>Positive-term series:</b> erf(x) = (2/√π) e<sup>−x²</sup> Σ 2<sup>k</sup> x<sup>2k+1</sup> / (1·3·5···(2k+1)). All terms are positive, so there is no cancellation inside the sum.</li>
+<li><b>Continued fraction for erfc</b> (used for |z| ≥ 2√2): erfc(x) = e<sup>−x²</sup>/√π · 1/(x + ½/(x + 1/(x + (3/2)/(x + 2/(x + …))))), evaluated from the back with 60 levels.</li>
+<li><b>Combined method (this homework’s implementation):</b> the positive series for |z| &lt; 2√2 and the continued fraction for the tails, both giving the smaller tail probability directly so that it never has to be computed as 1 minus a number close to 1.</li>
+<li><b>Classic polynomial approximation</b> (Abramowitz and Stegun, formula 26.2.17): 1 − Φ(z) ≈ φ(z)(b<sub>1</sub>t + … + b<sub>5</sub>t⁵), t = 1/(1 + 0.2316419 z), stated error below 7.5·10⁻⁸.</li>
+</ul>
+
+<h3>Results against reference values</h3>
+<div class="card">
+<div class="scroll"><table id="cdfT"></table></div>
+<p class="note">Reference: values computed with mpmath at 50 significant digits (shown rounded to 15). NIST: the e-Handbook table of the area from 0 to z (5 decimals), converted with Φ(z) = 0.5 + area and Φ(−z) = 1 − Φ(z). <span id="nistCheck"></span> The other columns show the absolute error |method − reference|; trapezoid and Simpson use n = 100 panels.</p>
+</div>
+<div>
+<div class="card"><b>Error against panels n, at z = 1.96</b><div id="nChart"></div><div class="legend"><span style="--k:var(--c3)">Trapezoid</span><span style="--k:var(--c1)">Simpson</span></div><p class="note">Log–log axes. The trapezoid error falls about 100 times when n grows 10 times, Simpson’s about 10,000 times. Simpson reaches the rounding level near 10⁻¹⁶ after a few thousand panels; the trapezoid rule is still at about 10⁻¹¹ after 32,768.</p></div>
+<div class="card"><b>Relative error of the lower tail Φ(−z)</b><div id="tailChart"></div><div class="legend"><span style="--k:var(--c2)">Taylor series</span><span style="--k:var(--c5)">Positive series</span><span style="--k:var(--c3)">Simpson, n = 100</span><span style="--k:var(--c4)">Polynomial 26.2.17</span><span style="--k:var(--c1)">Combined method</span></div><p class="note">Log scale. Tail probabilities are tiny (Φ(−8) ≈ 6·10⁻¹⁶), so what matters is the relative error. Methods that compute the tail as ½ minus something, or 1 minus something, lose all digits there. Relative errors above 1 (no correct digit left) are drawn at the top line.</p></div>
+</div>
+
+<h3>Efficiency</h3>
+<div class="card"><div class="scroll"><table id="effT"></table></div>
+<p class="note">Time per evaluation measured in this browser over 33 points z = 0, 0.25, …, 8 repeated many times; it varies between machines. Worst error = largest absolute error of Φ on those points.</p></div>
+
+<h3>Discussion</h3>
+<ul>
+<li><b>Numerical integration</b> works and is easy to explain, but it is expensive: the trapezoid rule needs tens of thousands of panels to reach 10⁻¹⁰ at z = 1.96, Simpson about a hundred. It computes Φ − ½, so its relative accuracy in the far tail is poor.</li>
+<li><b>The Taylor series</b> is exact in principle and accurate near 0, but for z = 8 the terms grow to about 5·10¹¹ before cancelling, and the result keeps only about 4 correct digits. Mathematical convergence does not guarantee numerical accuracy.</li>
+<li><b>The positive series</b> is accurate for Φ itself, but tail probabilities computed as 1 − erf lose their relative accuracy.</li>
+<li><b>The combined method</b> uses each formula where it is stable and reaches close to full double precision, including relative accuracy in the tails, at a cost of a few dozen operations. This is the approach used, in more refined forms, by numerical libraries.</li>
+<li><b>The polynomial 26.2.17</b> is the fastest and stays within its stated 7.5·10⁻⁸, which is plenty for tables and most statistics, but not for tiny tail probabilities.</li>
+</ul>
+
+<h2>Sources</h2>
+<ol class="src">
+<li>R. Gardner, notes on Hogg, McKean and Craig, <i>Introduction to Mathematical Statistics</i>, Section 3.4 “The Normal Distribution”, East Tennessee State University (revised 2021). <a href="https://faculty.etsu.edu/gardnerr/4047/notes-Hogg-McKean-Craig/Hogg-McKean-Craig-3-4.pdf">faculty.etsu.edu</a></li>
+<li>NIST/SEMATECH <i>e-Handbook of Statistical Methods</i>, Section 1.3.6.7.1, “Cumulative Distribution Function of the Standard Normal Distribution”. <a href="https://itl.nist.gov/div898/handbook/eda/section3/eda3671.htm">itl.nist.gov</a></li>
+<li>M. Rosenlicht, “Integration in finite terms”, <i>American Mathematical Monthly</i> 79(9), 1972, pp. 963–972.</li>
+<li>M. Abramowitz and I. A. Stegun (eds.), <i>Handbook of Mathematical Functions</i>, formula 26.2.17, as reproduced with its coefficients and error bound in P. K. Janert, “Computing the Normal Distribution Function”, 2024. <a href="https://janert.me/blog/2024/computing-the-normal-distribution-function/">janert.me</a></li>
+</ol>
+</main>
+<script>
+//CORE-START
+const PI=Math.PI;
+function counter(f){const g=x=>{g.n++;return f(x);};g.n=0;return g;}
+const sinc=x=>x===0?1:Math.sin(x)/x;
+function sincInv(t,f){let lo=0,hi=PI;for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(f(mid)>=t)lo=mid;else hi=mid;}return lo;}
+const FUNCS=[
+{id:'sin',name:'sin x',dom:'[0, π]',a:0,b:PI,exact:2,exactTxt:'2',f:x=>Math.sin(x),m:0,M:1,G:(t)=>t<=0?PI:t>=1?0:PI-2*Math.asin(t),Gnote:'μ{sin x ≥ t} = π − 2 arcsin t'},
+{id:'sq',name:'x²',dom:'[0, 1]',a:0,b:1,exact:1/3,exactTxt:'1/3',f:x=>x*x,m:0,M:1,G:t=>t<=0?1:t>=1?0:1-Math.sqrt(t),Gnote:'μ{x² ≥ t} = 1 − √t'},
+{id:'step13',name:'1 if x &lt; 0.5, 3 otherwise',dom:'[0, 1]',a:0,b:1,exact:2,exactTxt:'2',f:x=>x<0.5?1:3,m:1,M:3,G:t=>t<=1?1:t<=3?0.5:0,Gnote:'two level sets of measure 1/2'},
+{id:'abs',name:'|x − 0.5|',dom:'[0, 1]',a:0,b:1,exact:0.25,exactTxt:'1/4',f:x=>Math.abs(x-0.5),m:0,M:0.5,G:t=>t<=0?1:t>=0.5?0:1-2*t,Gnote:'μ{|x − 0.5| ≥ t} = 1 − 2t'},
+{id:'invsqrt',name:'1/√x',dom:'(0, 1]',a:0,b:1,exact:2,exactTxt:'2 (improper)',f:x=>1/Math.sqrt(x),m:1,M:Infinity,G:t=>t<=1?1:1/(t*t),Gnote:'μ{1/√x ≥ t} = 1/t² for t ≥ 1',unbounded:true},
+{id:'step10',name:'1 if x &lt; 0.5, 0 otherwise',dom:'[0, 1]',a:0,b:1,exact:0.5,exactTxt:'1/2',f:x=>x<0.5?1:0,m:0,M:1,G:t=>t<=0?1:t<=1?0.5:0,Gnote:'two level sets of measure 1/2'},
+{id:'sinc',name:'sin(x)/x',dom:'[0, π]',a:0,b:PI,exact:1.8519370519824662,exactTxt:'Si(π) ≈ 1.851937052',f:sinc,m:0,M:1,Gf:true,Gnote:'f decreases, so {f ≥ t} = [0, x*(t)]; x*(t) found by bisection'}
+];
+function riemann(F,n,kind){const f=counter(F.f),h=(F.b-F.a)/n;let s=0;const off=kind==='left'?0:0.5;
+for(let i=0;i<n;i++)s+=f(F.a+(i+off)*h);return{v:s*h,evals:f.n};}
+function levelsFor(F,N){if(F.unbounded){const T=Math.max(2,N),y=[];for(let k=0;k<=N;k++)y.push(Math.pow(T,k/N));return y;}
+const y=[];for(let k=0;k<=N;k++)y.push(F.m+(F.M-F.m)*k/N);return y;}
+function lebesgue(F,N){const f=counter(F.f);const G=F.Gf?(t=>t<=0?F.b:t>=1?0:sincInv(t,f)):F.G;
+let gEvals=0;const y=levelsFor(F,N),g=y.map(t=>{gEvals++;return G(t);});
+let lo=0,mid=0;for(let k=0;k<N;k++){const mu=g[k]-g[k+1];lo+=y[k]*mu;mid+=(y[k]+y[k+1])/2*mu;}
+lo+=y[N]*g[N];mid+=y[N]*g[N];return{lo,mid,gEvals,fEvals:f.n};}
+// Dirichlet: tag = r + s*sqrt2 with r,s rational; f = 1 iff s == 0
+function dirichletSums(n){let rat=0,irr=0;for(let i=0;i<n;i++){const tagR={r:(2*i+1)/(2*n),s:0},tagI={r:(i-1)/n,s:1/n};/* (i-1)/n + sqrt2/n lies in [i/n,(i+1)/n] */
+rat+=(tagR.s===0?1:0)/n;irr+=(tagI.s===0?1:0)/n;}return{rat,irr,upper:1,lower:0};}
+function gcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
+function thomaeUpper(n){let s=0;for(let k=0;k<n;k++){let q=1;while(Math.ceil(k*q/n)>Math.floor((k+1)*q/n))q++;s+=1/q;}return s/n;}
+function thomaeMid(n){let s=0;for(let k=0;k<n;k++){const p=2*k+1,q=2*n,g=gcd(p,q);s+=g/q;}return s/n;}
+// ---- Es 2 ----
+const SQ2=Math.SQRT2,SQPI=Math.sqrt(PI),phi=t=>Math.exp(-t*t/2)/Math.sqrt(2*PI);
+function trapPhi(z,n){const a=Math.abs(z),h=a/n;let s=(phi(0)+phi(a))/2;for(let i=1;i<n;i++)s+=phi(i*h);const I=s*h;return z>=0?0.5+I:0.5-I;}
+function simpPhi(z,n){if(n%2)n++;const a=Math.abs(z),h=a/n;let s=phi(0)+phi(a);for(let i=1;i<n;i++)s+=(i%2?4:2)*phi(i*h);const I=s*h/3;return z>=0?0.5+I:0.5-I;}
+function erfTaylor(x){if(x===0)return{v:0,terms:1};let term=x,sum=x,k=0;while(k<400){k++;term*=-x*x/k;const t=term/(2*k+1);sum+=t;if(Math.abs(t)<1e-17*Math.abs(sum))break;}return{v:2/SQPI*sum,terms:k+1};}
+function erfPos(x){if(x===0)return{v:0,terms:1};let term=x,sum=x,k=0;while(k<400){k++;term*=2*x*x/(2*k+1);sum+=term;if(term<1e-17*sum)break;}return{v:2/SQPI*Math.exp(-x*x)*sum,terms:k+1};}
+function erfcCF(x,depth=60){let f=x;for(let k=depth;k>=1;k--)f=x+(k/2)/f;return Math.exp(-x*x)/SQPI/f;}
+function phiTaylor(z){const r=erfTaylor(Math.abs(z)/SQ2);const e=z>=0?r.v:-r.v;return{v:0.5*(1+e),terms:r.terms};}
+function phiPos(z){const r=erfPos(Math.abs(z)/SQ2);const e=z>=0?r.v:-r.v;return{v:0.5*(1+e),terms:r.terms};}
+function phiHybrid(z){const x=Math.abs(z)/SQ2;let tail;
+if(x<2){const r=erfPos(x);tail=0.5*(1-r.v);}else tail=0.5*erfcCF(x);
+return z>=0?1-tail:tail;}
+function phiAS(z){const x=Math.abs(z),t=1/(1+0.2316419*x);const poly=t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));const tail=phi(x)*poly;return z>=0?1-tail:tail;}
+//CORE-END
+const $=id=>document.getElementById(id);
+const fmtE=(v,d=2)=>{if(!Number.isFinite(v))return'fails';const a=Math.abs(v);if(a===0)return'0';return(v<0?'−':'')+a.toExponential(d).replace('e-','·10<sup>−').replace('e+','·10<sup>')+'</sup>';};
+const NS=[9,99,999,9999,99999];let selN=2,selF='sin',R1=null;
+function timeIt(fn){const t0=performance.now();let reps=0,r;do{r=fn();reps++;}while(performance.now()-t0<15&&reps<200);return{r,ms:(performance.now()-t0)/reps};}
+function compute1(){const out={};
+for(const F of FUNCS){out[F.id]=NS.map(n=>{
+const L=timeIt(()=>riemann(F,n,'left')),M=timeIt(()=>riemann(F,n,'mid')),B=timeIt(()=>lebesgue(F,n));
+return{n,rl:L.r.v-F.exact,rm:M.r.v-F.exact,ll:B.r.lo-F.exact,lm:B.r.mid-F.exact,fe:L.r.evals,ge:B.r.gEvals,gfe:B.r.fEvals,tR:M.ms,tL:B.ms};});}
+return out;}
+const tol=F=>5e-15*Math.max(1,Math.abs(F.exact));
+function errCell(e,F){if(!Number.isFinite(e))return'<span class="bad">fails (f(0) = ∞)</span>';if(Math.abs(e)<tol(F))return'<span class="good">rounding</span>';return fmtE(e);}
+function rate(F,key){const a=R1[F.id][2][key],b=R1[F.id][4][key];if(!Number.isFinite(a)||!Number.isFinite(b))return'–';if(Math.abs(a)<tol(F)&&Math.abs(b)<tol(F))return'exact';if(Math.abs(b)<tol(F))return'&gt; 2';return(Math.log10(Math.abs(a)/Math.abs(b))/2).toFixed(1);}
+function drawAcc(){const i=selN,n=NS[i];
+let h=`<thead><tr><th>Function</th><th>Riemann left</th><th>Riemann midpoint</th><th>Lebesgue lower</th><th>Lebesgue mid-level</th><th>Rates (L / M / low / mid)</th><th>Evaluations (Riemann / Lebesgue)</th><th>Time, ms (midpoint / Lebesgue)</th></tr></thead><tbody>`;
+for(const F of FUNCS){const r=R1[F.id][i];
+h+=`<tr><td>${F.name}</td><td>${errCell(r.rl,F)}</td><td>${errCell(r.rm,F)}</td><td>${errCell(r.ll,F)}</td><td>${errCell(r.lm,F)}</td><td>${rate(F,'rl')} / ${rate(F,'rm')} / ${rate(F,'ll')} / ${rate(F,'lm')}</td><td>${r.fe.toLocaleString('en-US')} / ${r.ge.toLocaleString('en-US')}${r.gfe?` (+${r.gfe.toLocaleString('en-US')} f)`:''}</td><td>${r.tR.toFixed(3)} / ${r.tL.toFixed(3)}</td></tr>`;}
+$('accT').innerHTML=h+`</tbody>`;
+}
+const supd=n=>String(n).split('').map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+const pow10=t=>'10'+supd(Math.round(Math.log10(t)));
+function logChart(series,opt){const W=640,H=300,pl=62,pr=14,pt=12,pb=40,w=W-pl-pr,h=H-pt-pb;
+const xs=series.flatMap(s=>s.pts.map(p=>p.x)),ys=series.flatMap(s=>s.pts.map(p=>p.y)).filter(v=>v>0);
+const xlo=opt.xlog?Math.floor(Math.log10(Math.min(...xs))):Math.min(...xs),xhi=opt.xlog?Math.ceil(Math.log10(Math.max(...xs))):Math.max(...xs);
+const ylo=Math.max(opt.yfloor??-17,Math.floor(Math.log10(Math.min(...ys)))),yhi=Math.min(opt.ycap??99,Math.ceil(Math.log10(Math.max(...ys))));
+const X=x=>pl+((opt.xlog?Math.log10(x):x)-xlo)/(xhi-xlo)*w,Y=y=>pt+h-(Math.log10(Math.min(Math.max(y,Math.pow(10,ylo)),Math.pow(10,yhi)))-ylo)/(yhi-ylo)*h;
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opt.aria}">`;
+const step=Math.max(1,Math.ceil((yhi-ylo)/7));
+for(let e=ylo;e<=yhi;e+=step){s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(Math.pow(10,e))}" y2="${Y(Math.pow(10,e))}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(Math.pow(10,e))+4}" font-size="11" text-anchor="end" fill="var(--mute)">10${e<0?'−':''}${String(Math.abs(e)).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')}</text>`;}
+const xt=opt.xlog?[...Array(xhi-xlo+1).keys()].map(k=>Math.pow(10,xlo+k)):opt.xticks;
+for(const t of xt)s+=`<text x="${X(t)}" y="${H-22}" font-size="11" text-anchor="middle" fill="var(--mute)">${opt.xfmt?opt.xfmt(t):t}</text>`;
+s+=`<text x="${pl+w/2}" y="${H-5}" font-size="11" text-anchor="middle" fill="var(--mute)">${opt.xlabel}</text>`;
+s+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${pt+h}" stroke="var(--mute)"/><line x1="${pl}" x2="${W-pr}" y1="${pt+h}" y2="${pt+h}" stroke="var(--mute)"/>`;
+for(const se of series){const p=se.pts.filter(q=>Number.isFinite(q.y));if(!p.length)continue;let d='';p.forEach((q,i)=>d+=(i?'L':'M')+X(q.x).toFixed(1)+','+Y(q.y).toFixed(1));
+s+=`<path d="${d}" fill="none" stroke="${se.color}" stroke-width="2"/>`;p.forEach(q=>s+=`<circle cx="${X(q.x).toFixed(1)}" cy="${Y(q.y).toFixed(1)}" r="${se.dots===false?0:3}" fill="${se.color}"><title>${se.name}: ${q.x} → ${q.y.toExponential(2)}</title></circle>`);}
+return s+'</svg>';}
+function drawConv(){const F=FUNCS.find(f=>f.id===selF),rows=R1[F.id],fl=1e-16;
+const mk=(key,name,color)=>({name,color,pts:rows.filter(r=>Number.isFinite(r[key])).map(r=>({x:r.n,y:Math.max(Math.abs(r[key]),fl)}))});
+$('convChart').innerHTML=logChart([mk('rl','Riemann left','var(--c3)'),mk('rm','Riemann midpoint','var(--c1)'),mk('ll','Lebesgue lower','var(--c2)'),mk('lm','Lebesgue mid-level','var(--c4)')],{xlog:true,xlabel:'number of cells n or levels N',aria:'Absolute error against n for '+F.name,yfloor:-16,xfmt:pow10});
+$('convNote').innerHTML=`Absolute error of each method for ${F.name} on ${F.dom}, exact value ${F.exactTxt}. Points at the bottom of the chart (10⁻¹⁶) are exact up to rounding.${F.id==='invsqrt'?' The left Riemann sum is missing: it fails because f(0) is infinite.':''}`;}
+function drawPath(){let h='<thead><tr><th>n</th><th>Riemann sum, rational sample points</th><th>Riemann sum, irrational sample points</th><th>Upper sum</th><th>Lower sum</th><th>Lebesgue integral</th></tr></thead><tbody>';
+for(const n of [10,100,1000,10000,100000]){const d=dirichletSums(n);h+=`<tr><td>${n.toLocaleString('en-US')}</td><td>${d.rat.toFixed(6)}</td><td>${d.irr.toFixed(6)}</td><td>${d.upper}</td><td>${d.lower}</td><td>0</td></tr>`;}
+$('dirT').innerHTML=h+'</tbody>';
+h='<thead><tr><th>n</th><th>Upper sum</th><th>Riemann sum, midpoint samples</th><th>Lower sum</th><th>Lebesgue integral</th></tr></thead><tbody>';
+for(const n of [10,100,1000,10000,100000])h+=`<tr><td>${n.toLocaleString('en-US')}</td><td>${thomaeUpper(n).toFixed(6)}</td><td>${thomaeMid(n).toFixed(6)}</td><td>0</td><td>0</td></tr>`;
+$('thoT').innerHTML=h+'</tbody>';}
+function illustrations(){const W=330,H=200,pl=24,pr=8,pt=10,pb=26,w=W-pl-pr,h=H-pt-pb,X=x=>pl+x/Math.PI*w,Y=y=>pt+h-y*h;
+const curve=()=>{let d='';for(let i=0;i<=100;i++){const x=Math.PI*i/100;d+=(i?'L':'M')+X(x).toFixed(1)+','+Y(Math.sin(x)).toFixed(1);}return`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;};
+const axes=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)"/><text x="${pl}" y="${H-8}" font-size="11" fill="var(--mute)">0</text><text x="${W-pr}" y="${H-8}" font-size="11" text-anchor="end" fill="var(--mute)">π</text>`;
+let r=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Riemann strips under sin x">`;
+for(let i=0;i<8;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8,y=Math.sin((a+b)/2);r+=`<rect x="${X(a)}" y="${Y(y)}" width="${X(b)-X(a)-1}" height="${Y(0)-Y(y)}" fill="var(--bar)" opacity=".8"/>`;}
+$('illR').innerHTML=r+curve()+axes+'</svg>';
+const lv=[0,0.25,0.5,0.75,1],op=[.35,.55,.75,.95];let l=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lebesgue bands for sin x">`;
+for(let k=0;k<4;k++){const a=lv[k],b=lv[k+1],x1=Math.asin(a),x2=Math.asin(b);
+for(const [p,q] of [[x1,x2],[Math.PI-x2,Math.PI-x1]]){if(k===3){l+=`<rect x="${X(x1)}" y="${Y(a)}" width="${X(Math.PI-x1)-X(x1)}" height="${Y(0)-Y(a)}" fill="var(--c3)" opacity="${op[k]*0.45}"/><rect x="${X(x1)}" y="${Y(0)+3}" width="${X(Math.PI-x1)-X(x1)}" height="6" fill="var(--c3)" opacity="${op[k]}"/>`;break;}
+l+=`<rect x="${X(p)}" y="${Y(a)}" width="${X(q)-X(p)}" height="${Y(0)-Y(a)}" fill="var(--c3)" opacity="${op[k]*0.45}"/><rect x="${X(p)}" y="${Y(0)+3}" width="${X(q)-X(p)}" height="6" fill="var(--c3)" opacity="${op[k]}"/>`;}
+l+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(a)}" y2="${Y(a)}" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${pl-4}" y="${Y(a)+4}" font-size="10" text-anchor="end" fill="var(--mute)">${a}</text>`;}
+$('illL').innerHTML=l+curve()+axes+'</svg>';}
+function funcTable(){$('funcTable').innerHTML=FUNCS.map(F=>`<tr><td>${F.name}</td><td class="l">${F.dom}</td><td class="l">${F.exactTxt}</td><td class="l">${F.Gnote}</td></tr>`).join('')+`<tr><td>Dirichlet</td><td class="l">[0, 1]</td><td class="l">Lebesgue: 0; Riemann: none</td><td class="l">rationals have measure 0</td></tr><tr><td>Thomae</td><td class="l">[0, 1]</td><td class="l">0</td><td class="l">{f ≥ t} is finite for t &gt; 0</td></tr>`;}
+// ---- Exercise 2
+const REF=[[-8,6.2209605742717841235e-16],[-5,2.8665157187919391167e-7],[-3,0.0013498980316300945267],[-1.96,0.024997895148220434137],[-1,0.15865525393145705141],[-0.5,0.30853753872598689636],[0,0.5],[0.5,0.69146246127401310364],[1,0.84134474606854294859],[1.5,0.933192798731141934],[1.96,0.97500210485177956586],[2,0.9772498680518207928],[2.5,0.99379033467422386483],[3,0.99865010196836990547],[3.5,0.99976737092096447496],[4,0.99996832875816688008],[5,0.99999971334842812081],[8,0.9999999999999993779]];
+const NIST={'0.5':0.19146,'1':0.34134,'1.5':0.43319,'1.96':0.47500,'2':0.47725,'2.5':0.49379,'3':0.49865,'3.5':0.49977,'4':0.49997};
+const TAILREF=[0.5,0.4012936743170763,0.3085375387259869,0.2266273523768682,0.15865525393145705,0.10564977366685525,0.06680720126885807,0.04005915686381709,0.02275013194817921,0.012224472655044703,0.006209665325776135,0.002979763235054557,0.0013498980316300946,0.000577025042390767,0.00023262907903552504,8.841728520080387e-05,3.1671241833119924e-05,1.068852577493442e-05,3.3976731247300603e-06,1.0170832425687032e-06,2.866515718791939e-07,7.604960516488715e-08,1.8989562465887718e-08,4.462172453901612e-09,9.86587645037698e-10,2.0522634252189388e-10,4.016000583859118e-11,7.392257778017822e-12,1.279812543885835e-12,2.0838581586720695e-13,3.1908916729108963e-14,4.5946274357785954e-15,6.220960574271784e-16];
+const METHODS=[{k:'trap',name:'Trapezoid, n = 100',f:z=>trapPhi(z,100)},{k:'simp',name:'Simpson, n = 100',f:z=>simpPhi(z,100)},{k:'tay',name:'Taylor series',f:z=>phiTaylor(z).v},{k:'pos',name:'Positive series',f:z=>phiPos(z).v},{k:'hyb',name:'Combined method',f:z=>phiHybrid(z)},{k:'as',name:'Polynomial 26.2.17',f:z=>phiAS(z)}];
+function drawCdf(){let h=`<thead><tr><th>z</th><th>Reference Φ(z)</th><th>NIST table</th>${METHODS.map(m=>`<th>${m.name}</th>`).join('')}</tr></thead><tbody>`;let nistOK=true,nistN=0;
+for(const [z,r] of REF){const key=String(Math.abs(z)),nv=NIST[key]!==undefined?(z>=0?0.5+NIST[key]:1-(0.5+NIST[key])):null;
+if(nv!==null){nistN++;for(const m of METHODS)if(Math.abs(m.f(z)-nv)>5e-6+1e-12)nistOK=false;}
+h+=`<tr><td>${z<0?'−'+(-z):z}</td><td class="mono">${r<1e-3?r.toExponential(12).replace(/e-(\d+)/,(m,d)=>'·10<sup>−'+d+'</sup>'):r.toPrecision(15)}</td><td class="mono">${nv===null?'–':nv.toFixed(5)}</td>${METHODS.map(m=>{const e=Math.abs(m.f(z)-r);return`<td>${e===0?'0':fmtE(e,1)}</td>`;}).join('')}</tr>`;}
+$('cdfT').innerHTML=h+'</tbody>';
+$('nistCheck').textContent=nistOK?`On the ${nistN} rows covered by the NIST table, every method agrees with it to within its 5 decimals.`:`At least one method differs from the NIST table by more than its rounding (half a unit in the 5th decimal).`;
+const r196=0.97500210485177956586,ns=[2,4,8,16,32,64,128,256,512,1024,2048,4096,8192,16384,32768];
+$('nChart').innerHTML=logChart([{name:'Trapezoid',color:'var(--c3)',pts:ns.map(n=>({x:n,y:Math.max(Math.abs(trapPhi(1.96,n)-r196),1e-17)}))},{name:'Simpson',color:'var(--c1)',pts:ns.map(n=>({x:n,y:Math.max(Math.abs(simpPhi(1.96,n)-r196),1e-17)}))}],{xlog:true,xlabel:'number of panels n',aria:'Error of trapezoid and Simpson rules at z = 1.96',yfloor:-17,xfmt:pow10});
+const zs=TAILREF.map((_,i)=>i*0.25),tail=(f,color,name)=>({name,color,dots:false,pts:zs.map((z,i)=>({x:z,y:Math.max(Math.abs(f(-z)-TAILREF[i])/TAILREF[i],1e-17)}))});
+$('tailChart').innerHTML=logChart([tail(z=>phiTaylor(z).v,'var(--c2)','Taylor'),tail(z=>phiPos(z).v,'var(--c5)','Positive series'),tail(z=>simpPhi(z,100),'var(--c3)','Simpson'),tail(phiAS,'var(--c4)','Polynomial'),tail(phiHybrid,'var(--c1)','Combined')],{xlog:false,xticks:[0,1,2,3,4,5,6,7,8],xlabel:'z (tail probability Φ(−z))',aria:'Relative error of the lower tail',yfloor:-17,ycap:0});
+// efficiency
+const grid=zs,refAt=z=>1-TAILREF[zs.indexOf(z)];
+const eff=[{name:'Trapezoid, n = 100',f:z=>trapPhi(z,100),work:'101 density evaluations'},{name:'Trapezoid, n = 32,768',f:z=>trapPhi(z,32768),work:'32,769 density evaluations'},{name:'Simpson, n = 100',f:z=>simpPhi(z,100),work:'101 density evaluations'},{name:'Taylor series',f:z=>phiTaylor(z).v,work:`up to ${phiTaylor(8).terms} terms`},{name:'Positive series',f:z=>phiPos(z).v,work:`up to ${phiPos(8).terms} terms`},{name:'Combined method',f:phiHybrid,work:'up to about 50 series terms, or 60 fraction levels'},{name:'Polynomial 26.2.17',f:phiAS,work:'1 exponential and 5 multiplications'}];
+let e='<thead><tr><th>Method</th><th>Work per value</th><th>Time per value (µs)</th><th>Worst absolute error, z in [0, 8]</th></tr></thead><tbody>';
+for(const m of eff){let reps=0,t0=performance.now(),sink=0;do{for(const z of grid)sink+=m.f(z);reps++;}while(performance.now()-t0<40&&reps<5000);const us=(performance.now()-t0)*1000/(reps*grid.length);
+let worst=0;for(const z of grid)worst=Math.max(worst,Math.abs(m.f(z)-refAt(z)));
+e+=`<tr><td>${m.name}</td><td>${m.work}</td><td>${us<0.1?us.toFixed(3):us.toFixed(2)}</td><td>${worst===0?'0':fmtE(worst,1)}</td></tr>`;}
+$('effT').innerHTML=e+'</tbody>';}
+function buttons(){$('nBtns').innerHTML=NS.map((n,i)=>`<button class="alt${i===selN?' sel':''}" data-i="${i}">n = N = ${n.toLocaleString('en-US')}</button>`).join('');
+document.querySelectorAll('#nBtns button').forEach(b=>b.onclick=()=>{selN=+b.dataset.i;buttons();drawAcc();});
+$('fBtns').innerHTML=FUNCS.map(F=>`<button class="alt${F.id===selF?' sel':''}" data-f="${F.id}">${F.name}</button>`).join('');
+document.querySelectorAll('#fBtns button').forEach(b=>b.onclick=()=>{selF=b.dataset.f;buttons();drawConv();});}
+illustrations();funcTable();R1=compute1();buttons();drawAcc();drawConv();drawPath();drawCdf();
+</script>
+</body>
+</html>
