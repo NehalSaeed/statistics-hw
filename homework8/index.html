@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HW8: Correlation and the two regression lines</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14212b;--mute:#5b6b78;--line:#d5dee5;--acc:#0f766e;--hi:#c2410c;--bar:#7fb8b1;--c1:#0f766e;--c2:#c2410c;--c3:#2563eb;--pt:#5b6b78}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#17222a;--ink:#e6edf2;--mute:#97a8b5;--line:#2c3b46;--acc:#4fd1c5;--hi:#fb923c;--bar:#2f6b66;--c1:#4fd1c5;--c2:#fb923c;--c3:#60a5fa;--pt:#97a8b5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 60px}
+h1,h2,h3{font-family:Charter,Georgia,serif;line-height:1.25}
+h1{font-size:2rem;margin:.2em 0}
+h2{margin-top:2.2em;border-bottom:2px solid var(--acc);padding-bottom:.2em}
+h3{margin:1.5em 0 .3em}
+p,li{max-width:76ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mute);gap:3px}
+label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.9rem}
+input,textarea{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;width:100%}
+button{font:inherit;padding:6px 12px;border:1px solid var(--acc);border-radius:6px;background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line)}
+button.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:600;background:var(--bg)}
+.scroll{overflow-x:auto}
+.eq{font:1.02rem Charter,Georgia,serif;background:var(--bg);border-left:4px solid var(--acc);padding:8px 14px;margin:8px 0;overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,1fr)}}
+.grid4 p{font-size:.82rem;color:var(--mute);margin:2px 0;text-align:center}
+svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mute);font-size:.9rem}
+.check{font-size:1.05rem;padding:10px 14px;border-radius:6px;background:var(--bg);border-left:4px solid var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:var(--k)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 5px,transparent 5px 8px)}
+.proof{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px 16px;margin:12px 0}
+ol.src li{margin:6px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Correlation and the two regression lines</h1>
+<p class="note">Statistics, Homework 8. </p>
+
+<h2>1. Correlation</h2>
+<p>For n pairs (x<sub>i</sub>, y<sub>i</sub>) with means x̄ and ȳ, write</p>
+<div class="eq">S<sub>xx</sub> = Σ (x<sub>i</sub> − x̄)², &nbsp; S<sub>yy</sub> = Σ (y<sub>i</sub> − ȳ)², &nbsp; S<sub>xy</sub> = Σ (x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ).</div>
+<p>The <b>sample covariance</b> s<sub>xy</sub> = S<sub>xy</sub>/(n − 1) is positive when large x tends to go with large y and negative when large x goes with small y, but its size depends on the units. Dividing by both standard deviations gives <b>Pearson’s correlation coefficient</b>:</p>
+<div class="eq">r = S<sub>xy</sub> / √(S<sub>xx</sub> · S<sub>yy</sub>) = s<sub>xy</sub> / (s<sub>x</sub> s<sub>y</sub>).</div>
+<p>Properties: −1 ≤ r ≤ 1 (by the Cauchy–Schwarz inequality); r = ±1 exactly when all points lie on one straight line; r is symmetric in x and y; it has no units and does not change when either variable is rescaled or shifted (apart from a sign change if one scale factor is negative). r measures only <b>linear</b> association: r = 0 means no straight-line trend, not “no relationship”. The population version is ρ = Cov(X, Y)/(σ<sub>X</sub> σ<sub>Y</sub>).</p>
+
+<h2>2. Regression and the least-squares solution for a and b</h2>
+<p>The regression line of <b>Y on X</b>, y = a + b·x, predicts y from x. Least squares chooses a and b to minimise the sum of squared <i>vertical</i> errors</p>
+<div class="eq">Q(a, b) = Σ (y<sub>i</sub> − a − b·x<sub>i</sub>)².</div>
+<div class="proof">
+<p><b>Step 1.</b> ∂Q/∂a = −2 Σ (y<sub>i</sub> − a − b·x<sub>i</sub>) = 0 gives Σ y<sub>i</sub> = n·a + b·Σ x<sub>i</sub>, so <b>a = ȳ − b·x̄</b>. The line passes through the point of means (x̄, ȳ).</p>
+<p><b>Step 2.</b> ∂Q/∂b = −2 Σ x<sub>i</sub>(y<sub>i</sub> − a − b·x<sub>i</sub>) = 0. Substituting a = ȳ − b·x̄ turns each residual into e<sub>i</sub> = (y<sub>i</sub> − ȳ) − b(x<sub>i</sub> − x̄). Step 1 says Σ e<sub>i</sub> = 0, so x̄·Σ e<sub>i</sub> = 0 can be subtracted, and the condition becomes Σ (x<sub>i</sub> − x̄)[(y<sub>i</sub> − ȳ) − b(x<sub>i</sub> − x̄)] = 0, that is S<sub>xy</sub> − b·S<sub>xx</sub> = 0. So <b>b = S<sub>xy</sub> / S<sub>xx</sub></b>.</p>
+<p><b>Step 3.</b> Q is a sum of squares, a convex quadratic in (a, b), and its second-derivative matrix [[2n, 2Σx<sub>i</sub>], [2Σx<sub>i</sub>, 2Σx<sub>i</sub>²]] has determinant 4n·S<sub>xx</sub> &gt; 0 when the x<sub>i</sub> are not all equal. So the stationary point is the unique minimum.</p>
+</div>
+<p>The regression line of <b>X on Y</b>, x = a′ + b′·y, predicts x from y and minimises the <i>horizontal</i> errors Σ (x<sub>i</sub> − a′ − b′·y<sub>i</sub>)². The same steps with the roles exchanged give</p>
+<div class="eq">b′ = S<sub>xy</sub> / S<sub>yy</sub>, &nbsp;&nbsp; a′ = x̄ − b′·ȳ.</div>
+<p><b>Link with r.</b> Since s<sub>y</sub>/s<sub>x</sub> = √(S<sub>yy</sub>/S<sub>xx</sub>), we get b = r·s<sub>y</sub>/s<sub>x</sub> and b′ = r·s<sub>x</sub>/s<sub>y</sub>. Multiplying,</p>
+<div class="eq">b · b′ = (S<sub>xy</sub>/S<sub>xx</sub>)(S<sub>xy</sub>/S<sub>yy</sub>) = S<sub>xy</sub>² / (S<sub>xx</sub> S<sub>yy</sub>) = r², &nbsp;&nbsp; so &nbsp; r = sign(b) · √(b · b′).</div>
+<p>r is the <b>geometric mean</b> of the two regression coefficients, with their common sign (b, b′ and r all have the sign of S<sub>xy</sub>). Consequences: b·b′ can never exceed 1; drawn in the same (x, y) plane, the X-on-Y line has slope 1/b′, which equals b only when r² = 1, so the two lines coincide only for perfect correlation; for r = 0 they become the horizontal line y = ȳ and the vertical line x = x̄. r² is also the coefficient of determination: the share of the variance of y explained by the line of Y on X.</p>
+
+<h2>3. Compute both regression lines for a dataset</h2>
+<p>The default dataset is simulated: for each of n servers, <b>x = number of exposed network services</b> and <b>y = attack attempts per day</b>, generated with a chosen underlying correlation. Anscombe’s four classic data sets and the five-point example from the explanation are also included, and you can paste your own data.</p>
+<div class="card">
+<div class="row" id="dsBtns"></div>
+<div class="row"><label>Servers n<input id="n" type="number" min="5" max="2000" value="40" style="width:90px"></label><label>Seed<input id="seed" type="number" value="2026" style="width:90px"></label><button id="regen" class="alt">New sample</button></div>
+<details><summary>Paste your own data (one pair per line: x, y)</summary><textarea id="paste" rows="5" placeholder="1, 2&#10;2, 3&#10;3, 5"></textarea><div class="row"><button id="goPaste">Analyse pasted data</button><span class="note" id="pasteMsg"></span></div></details>
+<p class="note" id="dsNote"></p>
+</div>
+<div class="grid2">
+<div class="card"><b>Scatter plot with both regression lines</b><div id="scatter"></div>
+<div class="legend"><span style="--k:var(--c3)">Y on X: y = a + b·x</span><span class="dash" style="--k:var(--c2)">X on Y: x = a′ + b′·y</span></div>
+<div class="row"><label class="chk"><input type="checkbox" id="showV"> vertical errors (minimised by Y on X)</label><label class="chk"><input type="checkbox" id="showH"> horizontal errors (minimised by X on Y)</label></div>
+<p class="note">The dot with a ring is the point of means (x̄, ȳ), where both lines cross.</p></div>
+<div class="card"><b>Results</b><div class="scroll"><table id="tRes"></table></div><p id="check" class="check"></p></div>
+</div>
+<div class="card"><b>Step-by-step computation</b><div class="scroll"><table id="tSteps"></table></div><p class="note" id="stepsNote"></p></div>
+
+<h3>How the two lines depend on r</h3>
+<div class="card"><div class="grid4" id="small"></div><p class="note">Simulated standardised data, 200 points each (s<sub>x</sub> ≈ s<sub>y</sub>, so b ≈ b′ ≈ r). The weaker the correlation, the wider the two lines open, like scissors. At r = 0 one line is flat and the other vertical: knowing x does not help predict y linearly, and vice versa.</p></div>
+
+<h2>4. Independence implies uncorrelation</h2>
+<p>Two random variables are uncorrelated when Cov(X, Y) = E[XY] − E[X]E[Y] = 0 (equivalently ρ = 0 when both variances are positive and finite).</p>
+<div class="proof">
+<p><b>Theorem.</b> If X and Y are independent and E|X|, E|Y| are finite, then E[XY] = E[X]·E[Y], so Cov(X, Y) = 0.</p>
+<p><b>Proof, discrete case.</b> Independence means P(X = x, Y = y) = P(X = x)·P(Y = y) for all values x, y. Then</p>
+<div class="eq">E[XY] = Σ<sub>x</sub> Σ<sub>y</sub> x·y·P(X = x, Y = y) = Σ<sub>x</sub> Σ<sub>y</sub> x·P(X = x) · y·P(Y = y) = (Σ<sub>x</sub> x·P(X = x)) · (Σ<sub>y</sub> y·P(Y = y)) = E[X]·E[Y].</div>
+<p>Splitting the double sum into a product is allowed because the series converge absolutely: Σ Σ |x||y| P(X = x)P(Y = y) = E|X|·E|Y| &lt; ∞.</p>
+<p><b>Proof, continuous case.</b> Independence means the joint density factorises, f(x, y) = f<sub>X</sub>(x)·f<sub>Y</sub>(y). Then</p>
+<div class="eq">E[XY] = ∫∫ x·y·f<sub>X</sub>(x) f<sub>Y</sub>(y) dx dy = (∫ x f<sub>X</sub>(x) dx) · (∫ y f<sub>Y</sub>(y) dy) = E[X]·E[Y],</div>
+<p>where Fubini’s theorem allows the double integral to be split, again because ∫∫ |x||y| f<sub>X</sub> f<sub>Y</sub> = E|X|·E|Y| is finite.</p>
+<p><b>Conclusion.</b> Cov(X, Y) = E[XY] − E[X]E[Y] = 0, and if 0 &lt; Var(X), Var(Y) &lt; ∞ then ρ = Cov(X, Y)/(σ<sub>X</sub>σ<sub>Y</sub>) = 0. ∎</p>
+<p class="note">In general (any distributions) independence gives E[g(X)h(Y)] = E[g(X)]·E[h(Y)] for all functions g, h with finite expectations; the theorem is the case g(x) = x, h(y) = y. This is also why variances add for independent variables (Homework 7): the covariance terms vanish.</p>
+</div>
+<p><b>The converse is false.</b> Uncorrelated does not imply independent, because correlation only detects linear dependence.</p>
+<div class="grid2">
+<div class="card"><b>Discrete counterexample: X ∈ {−1, 0, 1} equally likely, Y = X²</b>
+<p>Cov(X, Y) = E[X³] − E[X]·E[X²] = 0 − 0·(2/3) = 0, so X and Y are uncorrelated. But Y is a function of X: P(Y = 0 | X = 0) = 1 while P(Y = 0) = 1/3, so they are dependent.</p>
+<div class="scroll"><table id="tDisc"></table></div></div>
+<div class="card"><b>Continuous counterexample: X ~ N(0, 1), Y = X²</b>
+<div id="parab"></div><p class="note" id="parabNote"></p></div>
+</div>
+
+<h3>Independent data still give a sample r different from 0</h3>
+<div class="card"><div class="scroll"><table id="tNull"></table></div><p class="note">2,000 simulated data sets of n independent normal pairs for each n (true ρ = 0). The sample r scatters around 0 with standard deviation 1/√(n − 1), the same √n as in Homework 7. A small r from a small sample is therefore not evidence of correlation, and not proof of independence either.</p></div>
+
+<h2>5. Discussion</h2>
+<ul>
+<li><b>Correlation and regression answer different questions.</b> r is symmetric and unit-free: it measures how closely the points follow <i>a</i> straight line. Regression is directional: it predicts one variable from the other, so there are two lines, with slopes b = r·s<sub>y</sub>/s<sub>x</sub> and b′ = r·s<sub>x</sub>/s<sub>y</sub>. The identity r² = b·b′ ties them together and was verified numerically on every dataset above.</li>
+<li><b>Regression towards the mean.</b> In standardised units the Y-on-X line has slope r, so a server one standard deviation above average in exposed services is predicted to be only r standard deviations above average in attacks. Galton named regression after this effect in heredity.</li>
+<li><b>Always look at the data.</b> Anscombe’s four data sets have practically the same means, r ≈ 0.816 and the same line y ≈ 3.00 + 0.500·x, yet one is linear, one curved, one has an outlier on an exact line, and one is determined by a single point. The summary numbers alone cannot tell them apart.</li>
+<li><b>Independence implies r = 0 (in the population), not the other way round.</b> Y = X² is completely determined by X and still uncorrelated with it. And, as in Homework 6, correlation is association, not causation: servers with more exposed services may attract more attacks because they are more visible, or because both depend on a third factor such as the size of the organisation.</li>
+</ul>
+
+<h2>Sources</h2>
+<ol class="src">
+<li>F. Galton, “Regression towards mediocrity in hereditary stature”, <i>Journal of the Anthropological Institute</i> 15, 1886, pp. 246–263. doi:10.2307/2841583</li>
+<li>F. J. Anscombe, “Graphs in statistical analysis”, <i>The American Statistician</i> 27(1), 1973, pp. 17–21. doi:10.1080/00031305.1973.10478966</li>
+<li>Penn State, STAT 415 Introduction to Mathematical Statistics, Section 7.3 “Least Squares: The Theory”. <a href="https://online.stat.psu.edu/stat415/book/export/html/877">online.stat.psu.edu</a></li>
+<li>G. Grimmett and D. Stirzaker, <i>Probability and Random Processes</i>, 4th edition, Oxford University Press, 2020 (independence, expectation and covariance).</li>
+</ol>
+<p class="note">Anscombe’s data values were taken from the Duke University course page that reproduces them, and the computed r ≈ 0.816 and line y ≈ 3.00 + 0.500x match the published summary.</p>
+</main>
+<script>
+//CORE-START
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(rng){let u=0;while(u===0)u=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rng());}
+function regress(xs,ys){const n=xs.length;let sx=0,sy=0;for(let i=0;i<n;i++){sx+=xs[i];sy+=ys[i];}const mx=sx/n,my=sy/n;
+ let Sxx=0,Syy=0,Sxy=0;for(let i=0;i<n;i++){const dx=xs[i]-mx,dy=ys[i]-my;Sxx+=dx*dx;Syy+=dy*dy;Sxy+=dx*dy;}
+ const r=Sxy/Math.sqrt(Sxx*Syy),b=Sxy/Sxx,a=my-b*mx,b2=Sxy/Syy,a2=mx-b2*my,gm=Math.sign(b)*Math.sqrt(b*b2);
+ return{n,mx,my,Sxx,Syy,Sxy,sx:Math.sqrt(Sxx/(n-1)),sy:Math.sqrt(Syy/(n-1)),cov:Sxy/(n-1),r,b,a,b2,a2,prod:b*b2,gm,diff:Math.abs(r-gm)};}
+const SERVER={x:{mean:12,sd:4},y:{mean:200,sd:60}};
+function simServers(n,rho,rng){const xs=[],ys=[];for(let i=0;i<n;i++){const zx=gauss(rng),zy=rho*zx+Math.sqrt(1-rho*rho)*gauss(rng);xs.push(Math.max(1,Math.round(SERVER.x.mean+SERVER.x.sd*zx)));ys.push(Math.max(0,Math.round(SERVER.y.mean+SERVER.y.sd*zy)));}return{xs,ys};}
+const ANS={x:[10,8,13,9,11,14,6,4,12,7,5],y1:[8.04,6.95,7.58,8.81,8.33,9.96,7.24,4.26,10.84,4.82,5.68],y2:[9.14,8.14,8.74,8.77,9.26,8.10,6.13,3.10,9.13,7.26,4.74],y3:[7.46,6.77,12.74,7.11,7.81,8.84,6.08,5.39,8.15,6.42,5.73],x4:[8,8,8,8,8,8,8,19,8,8,8],y4:[6.58,5.76,7.71,8.84,8.47,7.04,5.25,12.50,5.56,7.91,6.89]};
+//CORE-END
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=(v,d=4)=>Number.isFinite(v)?(Math.abs(v)>=1e5?v.toExponential(3):v.toFixed(d)):'–';
+const fn=n=>n.toLocaleString('en-US');
+const DS=[{k:'s90',n:'Servers, ρ = 0.9',rho:0.9},{k:'s60',n:'Servers, ρ = 0.6',rho:0.6},{k:'s20',n:'Servers, ρ = 0.2',rho:0.2},{k:'s0',n:'Servers, ρ = 0',rho:0},{k:'sn',n:'Servers, ρ = −0.7',rho:-0.7},{k:'ex',n:'Five-point example'},{k:'a1',n:'Anscombe I'},{k:'a2',n:'Anscombe II'},{k:'a3',n:'Anscombe III'},{k:'a4',n:'Anscombe IV'}];
+let ds='s60',cur=null;
+function dsButtons(){$('dsBtns').innerHTML=DS.map(d=>`<button class="alt${d.k===ds?' sel':''}" data-k="${d.k}">${d.n}</button>`).join('');document.querySelectorAll('#dsBtns button').forEach(b=>b.onclick=()=>{ds=b.dataset.k;dsButtons();load();});}
+function load(){let D=DS.find(d=>d.k===ds);if(!D){ds='s60';dsButtons();D=DS.find(d=>d.k===ds);}let xs,ys,lx='x',ly='y',note;
+if(D.rho!==undefined){const n=Math.min(2000,Math.max(5,Math.round(+$('n').value||40))),seed=Math.round(+$('seed').value||1);({xs,ys}=simServers(n,D.rho,mulberry32(seed)));lx='exposed services';ly='attacks per day';note=`${fn(n)} simulated servers, underlying correlation ρ = ${D.rho}, seed ${seed}. Exposed services ≈ 12 ± 4 and attacks ≈ 200 ± 60 per day, rounded to whole numbers.`;}
+else if(D.k==='ex'){xs=[1,2,3,4,5];ys=[2,3,5,4,6];note='The five points (1, 2), (2, 3), (3, 5), (4, 4), (5, 6) from the worked example: r = 0.9, b = b′ = 0.9.';}
+else{const i=+D.k[1];xs=i===4?ANS.x4:ANS.x;ys=ANS['y'+i];note=`Anscombe’s data set ${['I','II','III','IV'][i-1]} (11 points).`;}
+$('dsNote').textContent=note;analyse(xs,ys,lx,ly);}
+function analyse(xs,ys,lx,ly){const R=regress(xs,ys);cur={xs,ys,R,lx,ly};
+$('tRes').innerHTML=`<tbody>
+<tr><td>n</td><td>${R.n}</td></tr><tr><td>x̄, ȳ</td><td>${f(R.mx)}, ${f(R.my)}</td></tr>
+<tr><td>S<sub>xx</sub>, S<sub>yy</sub>, S<sub>xy</sub></td><td>${f(R.Sxx,2)}, ${f(R.Syy,2)}, ${f(R.Sxy,2)}</td></tr>
+<tr><td>s<sub>x</sub>, s<sub>y</sub>, covariance s<sub>xy</sub></td><td>${f(R.sx)}, ${f(R.sy)}, ${f(R.cov)}</td></tr>
+<tr><td><b>Y on X:</b> b = S<sub>xy</sub>/S<sub>xx</sub>, a = ȳ − b·x̄</td><td>b = ${f(R.b)}, a = ${f(R.a)}</td></tr>
+<tr><td><b>X on Y:</b> b′ = S<sub>xy</sub>/S<sub>yy</sub>, a′ = x̄ − b′·ȳ</td><td>b′ = ${f(R.b2)}, a′ = ${f(R.a2)}</td></tr>
+<tr><td><b>r</b> = S<sub>xy</sub>/√(S<sub>xx</sub>S<sub>yy</sub>)</td><td><b>${f(R.r,6)}</b></td></tr>
+<tr><td>b · b′</td><td>${f(R.prod,6)}</td></tr><tr><td>r²</td><td>${f(R.r*R.r,6)}</td></tr>
+<tr><td><b>sign(b) · √(b · b′)</b></td><td><b>${f(R.gm,6)}</b></td></tr></tbody>`;
+$('check').innerHTML=`Check: r = ${f(R.r,6)} and sign(b)·√(b·b′) = ${f(R.gm,6)}; difference ${R.diff<1e-12?'below 10⁻¹² (rounding only)':R.diff.toExponential(2)}. The regression lines are <b>y = ${f(R.a,3)} ${R.b<0?'−':'+'} ${f(Math.abs(R.b),3)}·x</b> and <b>x = ${f(R.a2,3)} ${R.b2<0?'−':'+'} ${f(Math.abs(R.b2),3)}·y</b>; r² = ${f(R.r*R.r,3)} of the variance of y is explained by the first.`;
+const show=xs.length<=12?xs.length:8;let t=`<thead><tr><th>i</th><th>x<sub>i</sub></th><th>y<sub>i</sub></th><th>x<sub>i</sub> − x̄</th><th>y<sub>i</sub> − ȳ</th><th>(x<sub>i</sub> − x̄)²</th><th>(y<sub>i</sub> − ȳ)²</th><th>(x<sub>i</sub> − x̄)(y<sub>i</sub> − ȳ)</th></tr></thead><tbody>`;
+for(let i=0;i<show;i++){const dx=xs[i]-R.mx,dy=ys[i]-R.my;t+=`<tr><td>${i+1}</td><td>${xs[i]}</td><td>${ys[i]}</td><td>${f(dx,3)}</td><td>${f(dy,3)}</td><td>${f(dx*dx,3)}</td><td>${f(dy*dy,3)}</td><td>${f(dx*dy,3)}</td></tr>`;}
+if(show<xs.length)t+=`<tr><td colspan="8">… ${xs.length-show} more rows …</td></tr>`;
+t+=`<tr class="tot"><td>Sum</td><td>${f(R.mx*R.n,2)}</td><td>${f(R.my*R.n,2)}</td><td>0</td><td>0</td><td>S<sub>xx</sub> = ${f(R.Sxx,2)}</td><td>S<sub>yy</sub> = ${f(R.Syy,2)}</td><td>S<sub>xy</sub> = ${f(R.Sxy,2)}</td></tr></tbody>`;
+$('tSteps').innerHTML=t;$('stepsNote').textContent=show<xs.length?`The first ${show} of ${xs.length} rows; the sums use all rows.`:'All rows shown. The deviation columns sum to 0, as they always do.';
+drawScatter();}
+function drawScatter(){const{xs,ys,R,lx,ly}=cur,W=460,H=380,pl=56,pr=14,pt=12,pb=44,w=W-pl-pr,h=H-pt-pb;
+let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const px=(x1-x0||1)*0.08,py=(y1-y0||1)*0.08;x0-=px;x1+=px;y0-=py;y1+=py;
+const X=v=>pl+(v-x0)/(x1-x0)*w,Y=v=>pt+h-(v-y0)/(y1-y0)*h;
+const ticks=(a,b)=>{const st=Math.pow(10,Math.floor(Math.log10((b-a)/4)));const m=[1,2,5,10].find(k=>(b-a)/(k*st)<=6)*st;const r=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)r.push(+v.toFixed(10));return r;};
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter plot with both regression lines"><defs><clipPath id="cp"><rect x="${pl}" y="${pt}" width="${w}" height="${h}"/></clipPath></defs>`;
+for(const t of ticks(y0,y1))s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${t}</text>`;
+for(const t of ticks(x0,x1))s+=`<text x="${X(t)}" y="${H-26}" font-size="11" text-anchor="middle" fill="var(--mute)">${t}</text>`;
+s+=`<text x="${pl+w/2}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--mute)">x: ${esc(lx)}</text><text x="12" y="${pt+h/2}" font-size="12" text-anchor="middle" fill="var(--mute)" transform="rotate(-90 12 ${pt+h/2})">y: ${esc(ly)}</text>`;
+s+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${pt+h}" stroke="var(--mute)"/><line x1="${pl}" x2="${W-pr}" y1="${pt+h}" y2="${pt+h}" stroke="var(--mute)"/><g clip-path="url(#cp)">`;
+if($('showV').checked)xs.forEach((x,i)=>s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(ys[i])}" y2="${Y(R.a+R.b*x)}" stroke="var(--c3)" opacity=".5"/>`);
+if($('showH').checked)ys.forEach((y,i)=>s+=`<line y1="${Y(y)}" y2="${Y(y)}" x1="${X(xs[i])}" x2="${X(R.a2+R.b2*y)}" stroke="var(--c2)" opacity=".5"/>`);
+s+=`<line x1="${X(x0)}" y1="${Y(R.a+R.b*x0)}" x2="${X(x1)}" y2="${Y(R.a+R.b*x1)}" stroke="var(--c3)" stroke-width="2.4"/>`;
+s+=`<line x1="${X(R.a2+R.b2*y0)}" y1="${Y(y0)}" x2="${X(R.a2+R.b2*y1)}" y2="${Y(y1)}" stroke="var(--c2)" stroke-width="2.4" stroke-dasharray="7 5"/>`;
+xs.forEach((x,i)=>s+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="${xs.length>300?2:3.5}" fill="var(--pt)" opacity=".75"><title>(${x}, ${ys[i]})</title></circle>`);
+s+=`<circle cx="${X(R.mx)}" cy="${Y(R.my)}" r="6" fill="var(--card)" stroke="var(--ink)" stroke-width="2"><title>(x̄, ȳ) = (${f(R.mx,2)}, ${f(R.my,2)})</title></circle></g></svg>`;
+$('scatter').innerHTML=s;}
+function small(){const rng=mulberry32(77),out=[];for(const rho of [0.95,0.6,0.2,0]){const xs=[],ys=[];for(let i=0;i<200;i++){const a=gauss(rng);xs.push(a);ys.push(rho*a+Math.sqrt(1-rho*rho)*gauss(rng));}const R=regress(xs,ys);
+const W=200,H=200,X=v=>100+v*30,Y=v=>100-v*30;let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Regression lines for correlation ${rho}"><rect x="0" y="0" width="200" height="200" fill="none" stroke="var(--line)"/><defs><clipPath id="c${rho*100}"><rect x="0" y="0" width="200" height="200"/></clipPath></defs><g clip-path="url(#c${rho*100})">`;
+xs.forEach((x,i)=>s+=`<circle cx="${X(x).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="1.6" fill="var(--pt)" opacity=".5"/>`);
+s+=`<line x1="${X(-4)}" y1="${Y(R.a+R.b*-4)}" x2="${X(4)}" y2="${Y(R.a+R.b*4)}" stroke="var(--c3)" stroke-width="2.2"/><line x1="${X(R.a2+R.b2*-4)}" y1="${Y(-4)}" x2="${X(R.a2+R.b2*4)}" y2="${Y(4)}" stroke="var(--c2)" stroke-width="2.2" stroke-dasharray="6 4"/></g></svg>`;
+out.push(`<div>${s}<p>r = ${R.r.toFixed(2)}, b = ${R.b.toFixed(2)}, b′ = ${R.b2.toFixed(2)}</p></div>`);}
+$('small').innerHTML=out.join('');}
+function counter(){const rng=mulberry32(5),N=30000,X=[],Y=[];for(let i=0;i<N;i++){const x=Math.floor(rng()*3)-1;X.push(x);Y.push(x*x);}const R=regress(X,Y);
+const pY0=Y.filter(y=>y===0).length/N,c=v=>{const idx=X.map((x,i)=>x===v?i:-1).filter(i=>i>=0);return idx.filter(i=>Y[i]===0).length/idx.length;};
+$('tDisc').innerHTML=`<thead><tr><th>Simulated, ${fn(N)} draws</th><th>Value</th><th>Theory</th></tr></thead><tbody><tr><td>Sample correlation r(X, Y)</td><td>${f(R.r,4)}</td><td>0</td></tr><tr><td>P(Y = 0)</td><td>${f(pY0,3)}</td><td>0.333</td></tr><tr><td>P(Y = 0 | X = 0)</td><td>${f(c(0),3)}</td><td>1</td></tr><tr><td>P(Y = 0 | X = 1)</td><td>${f(c(1),3)}</td><td>0</td></tr></tbody>`;
+const r2=mulberry32(9),xs=[],ys=[];for(let i=0;i<3000;i++){const x=gauss(r2);xs.push(x);ys.push(x*x);}const Q=regress(xs,ys);
+const W=420,H=230,X2=v=>210+v*55,Y2=v=>210-v*20;let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Points on the parabola y equals x squared"><line x1="0" x2="${W}" y1="${Y2(0)}" y2="${Y2(0)}" stroke="var(--line)"/><line x1="${X2(0)}" x2="${X2(0)}" y1="0" y2="${H}" stroke="var(--line)"/>`;
+xs.forEach((x,i)=>{if(i<500&&ys[i]<10.4&&Math.abs(x)<3.8)s+=`<circle cx="${X2(x).toFixed(1)}" cy="${Y2(ys[i]).toFixed(1)}" r="2" fill="var(--pt)" opacity=".6"/>`;});
+s+=`<line x1="${X2(-3.8)}" y1="${Y2(Q.a+Q.b*-3.8)}" x2="${X2(3.8)}" y2="${Y2(Q.a+Q.b*3.8)}" stroke="var(--c3)" stroke-width="2"/></svg>`;
+$('parab').innerHTML=s;$('parabNote').innerHTML=`3,000 simulated points with Y = X² (500 drawn). The sample correlation is r = ${f(Q.r,3)} and the fitted line (blue) is almost flat, yet Y is completely determined by X. Theory: Cov(X, X²) = E[X³] − E[X]E[X²] = 0 because the normal distribution is symmetric.`;}
+function nullR(){const rng=mulberry32(31),reps=2000;let t='<thead><tr><th>n</th><th>Average sample r</th><th>Standard deviation of r</th><th>Theory 1/√(n − 1)</th><th>Share with |r| &gt; 0.2</th></tr></thead><tbody>';
+for(const n of [10,40,160,640]){let s=0,q=0,big=0;for(let k=0;k<reps;k++){const xs=[],ys=[];for(let i=0;i<n;i++){xs.push(gauss(rng));ys.push(gauss(rng));}const r=regress(xs,ys).r;s+=r;q+=r*r;if(Math.abs(r)>0.2)big++;}
+const m=s/reps;t+=`<tr><td>${n}</td><td>${f(m,3)}</td><td>${f(Math.sqrt(q/reps-m*m),3)}</td><td>${f(1/Math.sqrt(n-1),3)}</td><td>${(100*big/reps).toFixed(1)}%</td></tr>`;}
+$('tNull').innerHTML=t+'</tbody>';}
+$('regen').onclick=()=>{const D=DS.find(d=>d.k===ds);if(!D||D.rho===undefined){ds='s60';dsButtons();}else $('seed').value=Math.round(+$('seed').value||1)+1;load();};
+$('n').onchange=load;$('seed').onchange=load;$('showV').onchange=drawScatter;$('showH').onchange=drawScatter;
+$('goPaste').onclick=()=>{const pts=$('paste').value.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>l.split(/[,;\t ]+/).map(Number)).filter(p=>p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(xs.length<3||new Set(xs).size<2||new Set(ys).size<2){$('pasteMsg').textContent='Need at least 3 numeric pairs, with x and y not all equal.';return;}
+$('pasteMsg').textContent=`${xs.length} pairs read.`;ds='';dsButtons();$('dsNote').textContent=`Pasted data, ${xs.length} pairs.`;analyse(xs,ys,'x','y');};
+dsButtons();load();small();counter();nullR();
+</script>
+</body>
+</html>
