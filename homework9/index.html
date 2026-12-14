@@ -46,7 +46,7 @@ ol.src li{margin:6px 0;font-size:.9rem}
 <body>
 <main>
 <h1>The Poisson process, and regression with a parabola</h1>
-<p class="note">Statistics, Homework 9. </p>
+<p class="note">Statistics, Homework 9. Everything runs locally in your browser, with fixed random seeds.</p>
 
 <h2>Exercise 1: The Poisson process</h2>
 <p>A Poisson process models events that occur at random moments, independently of each other, at a constant average rate λ: failed logins on a server, packets arriving at a router, alerts in a monitoring system. N(t) counts the events in [0, t]. The <b>arrival times</b> S<sub>1</sub> &lt; S<sub>2</sub> &lt; … are the moments of the events, and the <b>interarrival times</b> T<sub>1</sub> = S<sub>1</sub>, T<sub>k</sub> = S<sub>k</sub> − S<sub>k−1</sub> are the gaps between them.</p>
@@ -95,6 +95,37 @@ ol.src li{margin:6px 0;font-size:.9rem}
 <div class="card"><b>Counts in one-minute windows</b><div class="scroll"><table id="tCnt"></table></div><p class="note">Number of events in each of the one-minute windows, against the Poisson(λ) probabilities that define the process.</p></div>
 </div>
 
+<h2>Exercise 1.B: The Cauchy–Schwarz inequality, and Hölder’s inequality</h2>
+<p>For vectors x = (x<sub>1</sub>, …, x<sub>n</sub>) and y = (y<sub>1</sub>, …, y<sub>n</sub>) in ℝ<sup>n</sup>, with dot product x·y = Σ x<sub>i</sub>y<sub>i</sub> and length ‖x‖ = √(x·x) = √(Σ x<sub>i</sub>²):</p>
+<div class="eq">|x·y| ≤ ‖x‖ · ‖y‖, &nbsp; with equality if and only if x and y are linearly dependent (one is a multiple of the other).</div>
+<div class="proof">
+<p><b>Proof.</b> If y = 0 both sides are 0 and there is nothing to prove, so let y ≠ 0. For every real number t the squared length of x − t·y is not negative:</p>
+<div class="eq">0 ≤ ‖x − t·y‖² = (x − t·y)·(x − t·y) = ‖x‖² − 2t (x·y) + t² ‖y‖².</div>
+<p>The right side is a quadratic polynomial in t with positive leading coefficient ‖y‖². It is never negative, so it has at most one real root, and its discriminant cannot be positive:</p>
+<div class="eq">(2 x·y)² − 4 ‖y‖² ‖x‖² ≤ 0 &nbsp; ⟺ &nbsp; (x·y)² ≤ ‖x‖² ‖y‖² &nbsp; ⟺ &nbsp; |x·y| ≤ ‖x‖ ‖y‖.</div>
+<p><b>Equality.</b> The discriminant is 0 exactly when the quadratic has a (double) root t<sub>0</sub>, that is ‖x − t<sub>0</sub>y‖ = 0, that is x = t<sub>0</sub>·y. Conversely, if x = t<sub>0</sub>·y then |x·y| = |t<sub>0</sub>| ‖y‖² = ‖x‖ ‖y‖. ∎</p>
+<p class="note">A direct version: choosing the minimising value t = (x·y)/‖y‖² gives 0 ≤ ‖x‖² − (x·y)²/‖y‖², the same inequality. Geometrically, x·y = ‖x‖‖y‖ cos θ, and the inequality says |cos θ| ≤ 1.</p>
+</div>
+<h3>Why it normalises r</h3>
+<p>Put the centred data into two vectors, u = (x<sub>1</sub> − x̄, …, x<sub>n</sub> − x̄) and v = (y<sub>1</sub> − ȳ, …, y<sub>n</sub> − ȳ). Then S<sub>xy</sub> = u·v, S<sub>xx</sub> = ‖u‖² and S<sub>yy</sub> = ‖v‖², so</p>
+<div class="eq">r = S<sub>xy</sub> / √(S<sub>xx</sub> S<sub>yy</sub>) = u·v / (‖u‖ ‖v‖) = cos θ, &nbsp; and Cauchy–Schwarz gives −1 ≤ r ≤ 1.</div>
+<p>Equality |r| = 1 holds exactly when v = t·u, that is y<sub>i</sub> − ȳ = t(x<sub>i</sub> − x̄) for every i: all points lie on one straight line, with slope t = b. The same argument with E[(X − tY)²] ≥ 0 in place of ‖x − ty‖² ≥ 0 gives the version for random variables, |Cov(X, Y)| ≤ σ<sub>X</sub>σ<sub>Y</sub>, so the population correlation ρ also lies in [−1, 1]. This is the inequality behind the statement in Homework 8 that b·b′ = r² can never exceed 1.</p>
+
+<h3>Generalisation: Hölder’s inequality</h3>
+<p>For exponents p, q &gt; 1 with 1/p + 1/q = 1 (conjugate exponents), define ‖x‖<sub>p</sub> = (Σ |x<sub>i</sub>|<sup>p</sup>)<sup>1/p</sup>. Then</p>
+<div class="eq">Σ |x<sub>i</sub> y<sub>i</sub>| ≤ ‖x‖<sub>p</sub> · ‖y‖<sub>q</sub>, &nbsp; and therefore also |x·y| ≤ ‖x‖<sub>p</sub> · ‖y‖<sub>q</sub>.</div>
+<p>For p = q = 2 this is exactly Cauchy–Schwarz.</p>
+<div class="proof">
+<p><b>Step 1, Young’s inequality.</b> For a, b ≥ 0: ab ≤ a<sup>p</sup>/p + b<sup>q</sup>/q. If a or b is 0 this is clear. Otherwise, because log is concave and 1/p + 1/q = 1,</p>
+<div class="eq">log(a<sup>p</sup>/p + b<sup>q</sup>/q) ≥ (1/p) log a<sup>p</sup> + (1/q) log b<sup>q</sup> = log a + log b = log(ab),</div>
+<p>and taking exponentials gives the claim (it is the weighted arithmetic–geometric mean inequality), with equality exactly when a<sup>p</sup> = b<sup>q</sup>.</p>
+<p><b>Step 2, normalise.</b> Let A = ‖x‖<sub>p</sub> and B = ‖y‖<sub>q</sub>. If A = 0 or B = 0 one vector is 0 and both sides vanish. Otherwise apply Young’s inequality to a<sub>i</sub> = |x<sub>i</sub>|/A and b<sub>i</sub> = |y<sub>i</sub>|/B and add over i:</p>
+<div class="eq">Σ |x<sub>i</sub>y<sub>i</sub>| / (AB) ≤ (1/p) Σ |x<sub>i</sub>|<sup>p</sup>/A<sup>p</sup> + (1/q) Σ |y<sub>i</sub>|<sup>q</sup>/B<sup>q</sup> = 1/p + 1/q = 1.</div>
+<p>Multiplying by AB gives Hölder’s inequality, and |x·y| ≤ Σ |x<sub>i</sub>y<sub>i</sub>| by the triangle inequality. Equality holds when |x<sub>i</sub>|<sup>p</sup>/A<sup>p</sup> = |y<sub>i</sub>|<sup>q</sup>/B<sup>q</sup> for every i. ∎</p>
+<p class="note">The same proof works for expectations, E|XY| ≤ (E|X|<sup>p</sup>)<sup>1/p</sup> (E|Y|<sup>q</sup>)<sup>1/q</sup>, and for integrals. The limiting case p = 1, q = ∞ reads Σ |x<sub>i</sub>y<sub>i</sub>| ≤ (Σ |x<sub>i</sub>|) · max |y<sub>i</sub>|.</p>
+</div>
+<div class="card"><b>Numerical check</b><div class="row"><button id="csGo" class="alt">New random vectors</button></div><div class="scroll"><table id="tCS"></table></div><p class="note" id="csNote"></p></div>
+
 <h2>Exercise 2: Regression with a parabola</h2>
 <h3>Least squares for y = a + b·x + c·x²</h3>
 <p>The model is curved in x but <b>linear in the parameters</b> a, b, c, so least squares still leads to a system of linear equations. Minimising Q(a, b, c) = Σ (y<sub>i</sub> − a − b·x<sub>i</sub> − c·x<sub>i</sub>²)² and setting the three partial derivatives to zero gives the <b>normal equations</b>:</p>
@@ -132,6 +163,7 @@ ol.src li{margin:6px 0;font-size:.9rem}
 <h2>Conclusions</h2>
 <ul id="concl">
 <li><b>Poisson process.</b> Built only from its defining properties (independent, stationary increments; Poisson counts or rare events in tiny steps), the simulated process has exponential interarrival times with mean 1/λ and Gamma(n, λ) arrival times with mean n/λ and variance n/λ², as proved. The memorylessness of the exponential distribution and the Poisson counts in fixed windows are both confirmed. In security terms: if attacks arrive as a Poisson process, the time since the last attack says nothing about when the next one comes, and the time until the n-th attack grows like n/λ with spread √n/λ.</li>
+<li><b>Cauchy–Schwarz.</b> |x·y| ≤ ‖x‖‖y‖ follows from ‖x − ty‖² ≥ 0 for every t, with equality only for proportional vectors. Applied to the centred data it makes r the cosine of an angle, so −1 ≤ r ≤ 1, with |r| = 1 exactly when the points lie on a line. Hölder’s inequality generalises it to conjugate exponents p and q through Young’s inequality.</li>
 <li><b>Quadratic regression.</b> The parabola is fitted by the same least-squares principle as the line, through a 3 × 3 linear system. R² keeps its meaning as the share of variance explained, and equals r(y, ŷ)². Only for the straight line does it equal the squared Pearson coefficient r(x, y)²; for the parabola R² ≥ r(x, y)², with equality exactly when ĉ = 0. A curved relation can have r(x, y) ≈ 0 and R² ≈ 1. Because R² never falls when terms are added, adjusted R² (or a test of c = 0) should decide whether the parabola is worth its extra parameter.</li>
 </ul>
 
@@ -139,6 +171,7 @@ ol.src li{margin:6px 0;font-size:.9rem}
 <ol class="src">
 <li>S. M. Ross, <i>Introduction to Probability Models</i>, 12th edition, Academic Press (Elsevier), 2019. Chapter 5, “The Exponential Distribution and the Poisson Process”.</li>
 <li>G. Grimmett and D. Stirzaker, <i>Probability and Random Processes</i>, 4th edition, Oxford University Press, 2020.</li>
+<li>J. M. Steele, <i>The Cauchy–Schwarz Master Class: An Introduction to the Art of Mathematical Inequalities</i>, Cambridge University Press, 2004. Chapter 1 “Starting with Cauchy” and Chapter 9 “Hölder’s Inequality”.</li>
 <li>Penn State, STAT 501 Regression Methods, Section 1.5 “The Coefficient of Determination, R²”. <a href="https://online.stat.psu.edu/stat501/book/export/html/890">online.stat.psu.edu</a></li>
 </ol>
 </main>
@@ -231,6 +264,16 @@ const ym=Math.max(...bars.map(b=>b.y),...dens.map(d=>d.y))*1.1;
 $('chArr').innerHTML=chart([{pts:dens,color:'var(--c2)'}],{xmin:0,xmax,ymin:0,ymax:ym,xticks:niceTicks(0,xmax),yticks:niceTicks(0,ym,4),xlabel:`time of event number ${n} (minutes)`,bars,aria:'Histogram of arrival time with Gamma density'});
 $('arrNote').innerHTML=`n = ${n}: mean ${f(mean(s),3)} (theory ${f(n/lam,3)}), standard deviation ${f(Math.sqrt(varS(s)),3)} (theory √n/λ = ${f(Math.sqrt(n)/lam,3)}). ${n===1?'For n = 1 this is the exponential distribution.':'The distribution becomes more symmetric as n grows (Central Limit Theorem).'}`;}
 function nButtons(){$('nBtns').innerHTML=[1,2,3,5,10].map(n=>`<button class="alt${n===nSel?' sel':''}" data-n="${n}">n = ${n}</button>`).join('');document.querySelectorAll('#nBtns button').forEach(b=>b.onclick=()=>{nSel=+b.dataset.n;nButtons();if(E1)drawArr();});}
+
+// ---------- Exercise 1.B
+function csCheck(seed){const rng=mulberry32(seed),n=6,rv=()=>[...Array(n)].map(()=>+(4*gauss(rng)).toFixed(2));
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),np=(a,p)=>Math.pow(a.reduce((s,v)=>s+Math.pow(Math.abs(v),p),0),1/p),sabs=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v*b[i]),0);
+const x=rv(),y=rv(),z=x.map(v=>-2*v);
+const rows=[['Cauchy–Schwarz, random y','|x·y|',Math.abs(dot(x,y)),'‖x‖ ‖y‖',np(x,2)*np(y,2)],['Cauchy–Schwarz, y = −2x (equality case)','|x·y|',Math.abs(dot(x,z)),'‖x‖ ‖y‖',np(x,2)*np(z,2)],['Hölder, p = 3, q = 3/2','Σ|x<sub>i</sub>y<sub>i</sub>|',sabs(x,y),'‖x‖<sub>3</sub> ‖y‖<sub>3/2</sub>',np(x,3)*np(y,1.5)],['Hölder, p = 4/3, q = 4','Σ|x<sub>i</sub>y<sub>i</sub>|',sabs(x,y),'‖x‖<sub>4/3</sub> ‖y‖<sub>4</sub>',np(x,4/3)*np(y,4)]];
+$('tCS').innerHTML='<thead><tr><th>Inequality</th><th>Left side</th><th>Right side</th><th>Left / right</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]} = ${f(r[2],3)}</td><td>${r[3]} = ${f(r[4],3)}</td><td>${f(r[2]/r[4],4)}</td></tr>`).join('')+'</tbody>';
+let worst=0,worstH=0;for(let k=0;k<10000;k++){const a=rv(),b=rv();worst=Math.max(worst,Math.abs(dot(a,b))/(np(a,2)*np(b,2)));worstH=Math.max(worstH,sabs(a,b)/(np(a,3)*np(b,1.5)));}
+$('csNote').innerHTML=`x = (${x.join(', ')}), y = (${y.join(', ')}). Over 10,000 further random pairs of vectors in ℝ<sup>${n}</sup>, the largest ratio was ${f(worst,4)} for Cauchy–Schwarz and ${f(worstH,4)} for Hölder with p = 3: never above 1. Cauchy–Schwarz reaches 1 only for proportional vectors (the y = −2x row), Hölder only when |x<sub>i</sub>|<sup>p</sup> is proportional to |y<sub>i</sub>|<sup>q</sup>. The ratio |x·y|/(‖x‖ ‖y‖) for centred data is exactly |r|.`;}
+let csSeed=21;
 // ---------- Exercise 2
 const DS=[{k:'load',n:'Response time against load (curved)'},{k:'sym',n:'Symmetric: y = x² + noise'},{k:'lin',n:'Truly linear relation'},{k:'ex',n:'Five-point example'}];let ds='load',cur=null;
 function dsButtons(){$('dsBtns').innerHTML=DS.map(d=>`<button class="alt${d.k===ds?' sel':''}" data-k="${d.k}">${d.n}</button>`).join('');document.querySelectorAll('#dsBtns button').forEach(b=>b.onclick=()=>{ds=b.dataset.k;dsButtons();load2();});}
@@ -270,7 +313,8 @@ $('regen2').onclick=()=>{$('seed2').value=Math.round(+$('seed2').value||1)+1;loa
 $('goPaste').onclick=()=>{const pts=$('paste').value.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>l.split(/[,;\t ]+/).map(Number)).filter(p=>p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
 const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);if(xs.length<4||new Set(xs).size<3){$('pasteMsg').textContent='Need at least 4 numeric pairs with at least 3 different x values.';return;}
 $('pasteMsg').textContent=`${xs.length} pairs read.`;ds='';dsButtons();$('dsNote').textContent=`Pasted data, ${xs.length} pairs.`;analyse2(xs,ys,'x','y');};
-nButtons();dsButtons();run1();load2();sweep();
+$('csGo').onclick=()=>csCheck(++csSeed);
+nButtons();dsButtons();run1();csCheck(csSeed);load2();sweep();
 </script>
 </body>
 </html>
